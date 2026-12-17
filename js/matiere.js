@@ -8,10 +8,12 @@ export const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1
 export class Depot {
   constructor(W, H) { this.W = W; this.H = H; [this.somme, this.couleur, this.accent] = Array.from({ length: 3 }, () => new Float32Array(W * H)); }
   vider() { this.somme.fill(0); this.couleur.fill(0); this.accent.fill(0); }
-  poser(x, y, w, t, accent) {
+  // net : de 0 (à cheval sur quatre cases) à 1 (tout dans sa case, pour un dessin précis)
+  poser(x, y, w, t, accent, net = 0) {
     const { W, H } = this, gx = x - 0.5, gy = y - 0.5, a = Math.floor(gx), b = Math.floor(gy);
     if (w < 0.005 || a < 0 || b < 0 || a >= W - 1 || b >= H - 1) return;
-    const u = gx - a, v = gy - b, k = b * W + a;
+    let u = gx - a, v = gy - b; const k = b * W + a;
+    if (net) { u += ((u >= 0.5) - u) * net; v += ((v >= 0.5) - v) * net; }
     this.ajouter(k, w * (1 - u) * (1 - v), t, accent); this.ajouter(k + 1, w * u * (1 - v), t, accent);
     this.ajouter(k + W, w * (1 - u) * v, t, accent); this.ajouter(k + W + 1, w * u * v, t, accent);
   }
@@ -55,6 +57,7 @@ export class Matiere {
   }
   avancer(dt) {
     const f = this.forme, { x, y, vx, vy, age, px, py } = this;
+    if (f.net) { x.set(f.tx); y.set(f.ty); return; } // un dessin précis : chaque grain reste exactement à sa place
     for (let i = 0; i < f.n; i++) {
       // Un ressort raide : le grain suit le corps de très près, sans trembler.
       age[i] += dt;
@@ -69,7 +72,7 @@ export class Matiere {
     for (let i = 0; i < forme.n; i++) {
       let w = forme.force[i], t = forme.teinte[i];
       if (nait && !nait.cases) { w *= nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = Math.min(1, t + (1 - vu[i]) * eclat); }
-      depot.poser(x[i], y[i], w, t, forme.accent);
+      depot.poser(x[i], y[i], w, t, forme.accent, forme.net ? 1 : 0);
     }
     const parCase = nait ? nait.cases : efface > 0;
     depot.lire((k, v, c, accent) => {

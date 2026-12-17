@@ -4,10 +4,10 @@ import { lisse } from './forme.js';
 // duree : en secondes. part : durée du trajet d'un grain, en part de la mue. courbe : combien les trajets s'arrondissent.
 export const MUE = { duree: 2.4, part: 0.56, courbe: 0.2 };
 
-// Range les grains de haut en bas par bandes, puis de gauche à droite (ou l'inverse si la forme est couchée) : le haut devient le haut, la gauche devient la gauche.
-function ranger(formes, couche) {
-  const la = [], [p, q] = couche ? ['tx', 'ty'] : ['ty', 'tx'];
-  for (const f of formes) for (let i = 0; i < f.n; i++) la.push({ f, i, p: f[p][i], q: f[q][i] });
+// Range les grains de haut en bas par bandes, puis de gauche à droite : le haut devient le haut, la gauche devient la gauche.
+function ranger(formes) {
+  const la = [];
+  for (const f of formes) for (let i = 0; i < f.n; i++) la.push({ f, i, p: f.ty[i], q: f.tx[i] });
   la.sort((a, b) => a.p - b.p); const bandes = Math.max(4, Math.round(Math.sqrt(la.length) / 2.2)), pas = la.length / bandes, sortie = [];
   for (let k = 0; k < bandes; k++) sortie.push(...la.slice(Math.round(k * pas), Math.round((k + 1) * pas)).sort((a, b) => a.q - b.q));
   return sortie;
@@ -19,7 +19,7 @@ export class Mue {
     // Autant de formes avant qu'après : chacune devient la sienne. Sinon, toute la matière est partagée.
     const groupes = de.length === vers.length ? de.map((f, k) => [[f], [vers[k]], k * 0.1]) : [[de, vers, 0]];
     for (const [a, b, retard] of groupes) {
-      const couche = b[0].L > 0, A = ranger(a, couche), B = ranger(b, couche), n = Math.max(A.length, B.length), na = new Map(), nb = new Map();
+      const A = ranger(a), B = ranger(b), n = Math.max(A.length, B.length), na = new Map(), nb = new Map();
       for (let k = 0; k < n; k++) {
         const u = A[k * A.length / n | 0], v = B[k * B.length / n | 0]; na.set(u, (na.get(u) || 0) + 1); nb.set(v, (nb.get(v) || 0) + 1);
         this.paires.push({ u, v, h: retard + (k / n * 0.62 + Math.random() * 0.2), c: (Math.sin(k / n * 9) + (Math.random() - 0.5) * 0.5) * MUE.courbe });
@@ -37,7 +37,7 @@ export class Mue {
       const s = lisse((a - Math.min(1, h) * (1 - part)) / part), fu = u.f, fv = v.f, i = u.i, j = v.i;
       const dx = fv.tx[j] - fu.tx[i], dy = fv.ty[j] - fu.ty[i], arc = Math.sin(Math.PI * s) * c;
       const t = s < 0.5 ? fu.teinte[i] * (1 - lisse(s / 0.42)) : fv.teinte[j] * lisse((s - 0.58) / 0.42); // entre les deux couleurs, la matière redevient bleu nuit
-      depot.poser(fu.tx[i] + dx * s - dy * arc, fu.ty[i] + dy * s + dx * arc, fu.force[i] * wu * (1 - s) + fv.force[j] * wv * s, t, s < 0.5 ? fu.accent : fv.accent);
+      depot.poser(fu.tx[i] + dx * s - dy * arc, fu.ty[i] + dy * s + dx * arc, fu.force[i] * wu * (1 - s) + fv.force[j] * wv * s, t, s < 0.5 ? fu.accent : fv.accent, fv.net ? lisse((s - 0.7) / 0.3) : fu.net ? 1 - lisse(s / 0.3) : 0);
     }
   }
 }

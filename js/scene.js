@@ -1,9 +1,7 @@
 // Le déroulé, en boucle. Les poissons nagent, puis fusionnent en méduses. Ensuite la même matière passe d'un design au suivant,
 // pendant que quelques poissons continuent leur nage. Le dernier design s'efface dans le blanc et les poissons reviennent de l'extérieur.
 import { Meduse } from './meduse.js';
-import { Fleur } from './fleur.js';
 import { Papillon } from './papillon.js';
-import { Requin } from './requin.js';
 import { Matiere } from './matiere.js';
 import { Mue } from './mue.js';
 import { lisse, rayon } from './forme.js';
@@ -11,14 +9,12 @@ import { NAISSANCES } from './naissances.js';
 import { Poisson } from './poissons.js';
 
 // Les designs, dans l'ordre. Pour en ajouter un : sa classe, sa place dans SUITE et dans PLACES, sa couleur dans ACCENTS.
-export const SUITE = ['meduse', 'fleur', 'papillon', 'requin'];
-const DESIGNS = { meduse: Meduse, fleur: Fleur, papillon: Papillon, requin: Requin };
+export const SUITE = ['meduse', 'papillon'];
+const DESIGNS = { meduse: Meduse, papillon: Papillon };
 // Où vivent les formes : écart horizontal autour de la place choisie, hauteur, échelle.
 const PLACES = {
   meduse: [{ dx: -0.05, y: 0.57, echelle: 1 }, { dx: 0.13, y: 0.36, echelle: 0.78 }, { dx: -0.2, y: 0.3, echelle: 0.62 }],
-  fleur: [{ dx: -0.05, y: 0.5, echelle: 1 }, { dx: 0.14, y: 0.32, echelle: 0.76 }, { dx: -0.23, y: 0.34, echelle: 0.64 }],
-  papillon: [{ dx: -0.07, y: 0.62, echelle: 1 }, { dx: 0.07, y: 0.27, echelle: 0.8 }, { dx: -0.21, y: 0.27, echelle: 0.66 }],
-  requin: [{ dx: -0.08, y: 0.5, echelle: 1 }],
+  papillon: [{ dx: -0.055, y: 0.5, echelle: 1 }], // un seul, de la taille des trois méduses réunies
 };
 // En secondes : le temps laissé aux poissons pour sortir, l'écart entre deux formes et entre deux fusions, la disparition dans le blanc.
 const PLACE = 0.6, DECALAGE = 0.35, SUITE_FUSION = 0.55, EFFACEMENT = 3, ABSENT = 1e9;
@@ -36,7 +32,7 @@ class Acte {
   prendre(groupe) { this.groupe = groupe; for (const p of groupe) { p.pris = true; p.acte = this; p.route = null; } }
   creer() {
     const { W, H, r, seule } = this.scene, p = this.place;
-    this.forme = new DESIGNS[this.design](W, H, r, p.echelle, seule && this.design !== 'requin' ? r.place : r.place + p.dx, seule ? 0.5 : p.y);
+    this.forme = new DESIGNS[this.design](W, H, r, p.echelle, seule && this.design === 'meduse' ? r.place : r.place + p.dx, seule && this.design === 'meduse' ? 0.5 : p.y);
     this.matiere = new Matiere(this.forme);
   }
   // Le temps qu'il faut aux poissons pour se rejoindre.
@@ -94,7 +90,6 @@ class Acte {
     }
     if (this.phase === 'efface') {
       const a = Math.min(1, this.t / EFFACEMENT); this.matiere.efface = a;
-      if ('elan' in f) f.elan = 9 * lisse(a / 0.7); // s'il sait nager, il s'en va en s'effaçant
       if (a >= 1) { this.vers('fini'); return; }
     }
     this.matiere.avancer(dt);

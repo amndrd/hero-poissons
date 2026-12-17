@@ -2,7 +2,7 @@ import { NAISSANCES } from './naissances.js';
 
 // Tous les réglages de l'animation. Pour les poissons, 1 = la valeur mesurée dans fluid-animation.mp4.
 export const DEFAUTS = {
-  version: 4,       // change quand le déroulé change : l'apparition, la scène et les durées reprennent alors leur valeur par défaut
+  version: 5,       // change quand le déroulé change : l'apparition, la scène et les durées reprennent alors leur valeur par défaut
   poissons: 8,      // davantage sur un très grand écran, moins sur un téléphone
   vitesse: 0.95,    // 1 = 60 cases par seconde, comme la vidéo
   taille: 1,        // taille des poissons
@@ -14,11 +14,11 @@ export const DEFAUTS = {
   signes: 'chiffres', // chiffres | binaire | code
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
-  scene: 'boucle',  // boucle | poissons | meduse | fleur | papillon | requin
+  scene: 'boucle',  // boucle | poissons | meduse | papillon
   apparition: 'fusion', // melange, ou une seule façon (voir naissances.js)
   dureePoissons: 7, // secondes de nage entre deux formes
-  dureeForme: 7,    // secondes de vie de chaque design, entre deux transformations
-  nombre: 3,        // formes en même temps (une seule sur un écran étroit, et toujours un seul requin)
+  dureeForme: 8,    // secondes de vie de chaque design, entre deux transformations
+  nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
   tailleForme: 0.55,
   place: 0.82,      // 0 = à gauche, 1 = à droite
 };
@@ -38,15 +38,9 @@ export const ACCENTS = [
   { nom: 'méduse', lueur: [0.80, 0.97, 0.90], degrade: [
     [0.00, '#ffffff'], [0.10, '#e4fff0'], [0.24, '#a9f5cb'], [0.40, '#4fe095'],
     [0.56, '#10b56a'], [0.70, '#04785c'], [0.83, '#043347'], [0.94, '#000812'], [1.00, '#000000']] },
-  { nom: 'fleur', lueur: [0.995, 0.92, 0.975], degrade: [
-    [0.00, '#ffffff'], [0.10, '#ffeef9'], [0.24, '#ffc4ea'], [0.40, '#fb82d0'],
-    [0.56, '#dc35a8'], [0.70, '#8c1686'], [0.83, '#360b52'], [0.94, '#0a0216'], [1.00, '#000000']] },
   { nom: 'papillon', lueur: [1.00, 0.955, 0.89], degrade: [
     [0.00, '#ffffff'], [0.10, '#fff4e2'], [0.24, '#ffd9a3'], [0.40, '#ffac4d'],
     [0.56, '#f97a0c'], [0.70, '#b84305'], [0.83, '#3f1a2a'], [0.94, '#0c0512'], [1.00, '#000000']] },
-  { nom: 'requin', lueur: [0.88, 0.96, 1.00], degrade: [
-    [0.00, '#ffffff'], [0.10, '#e0f9ff'], [0.24, '#a5ebff'], [0.40, '#45cdff'],
-    [0.56, '#079ff5'], [0.70, '#0560c8'], [0.83, '#06205e'], [0.94, '#010612'], [1.00, '#000000']] },
 ];
 
 const CHAMPS = [
@@ -58,14 +52,14 @@ const CHAMPS = [
   ['courant', 'Courant', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['halo', 'Halo', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['memoire', 'Chiffres laissés', 0.2, 4, 0.1, v => '× ' + v.toFixed(1)],
-  ['nombre', 'Formes en même temps', 1, 3, 1, v => v],
+  ['nombre', 'Méduses en même temps', 1, 3, 1, v => v],
   ['tailleForme', 'Taille des formes', 0.4, 1.4, 0.05, v => '× ' + v.toFixed(2)],
   ['place', 'Place des formes', 0.15, 0.85, 0.01, v => Math.round(v * 100) + ' %'],
   ['dureeForme', 'Durée de chaque design', 3, 40, 1, v => v + ' s'],
   ['dureePoissons', 'Poissons seuls', 2, 40, 1, v => v + ' s'],
 ];
 const CHOIX = [
-  ['scene', 'Scène', [['boucle', 'Le cycle complet'], ['poissons', 'Les poissons seulement'], ['meduse', 'La méduse seulement'], ['fleur', 'La fleur seulement'], ['papillon', 'Le papillon seulement'], ['requin', 'Le requin seulement']]],
+  ['scene', 'Scène', [['boucle', 'Le cycle complet'], ['poissons', 'Les poissons seulement'], ['meduse', 'La méduse seulement'], ['papillon', 'Le papillon seulement']]],
   ['apparition', 'Apparition', [['melange', 'Mélange : fusion et blanc'], ...Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])]],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
   ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
