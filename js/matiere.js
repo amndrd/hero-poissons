@@ -1,4 +1,4 @@
-// La matière : les grains d'une forme. Ils sortent du blanc ou des poissons, se tiennent à leur place, puis retournent dans le blanc.
+// La matière : les grains d'une forme. Ils sortent du blanc ou des poissons, se tiennent à leur place, puis redeviennent des poissons.
 // Une forme donne : n, rang, tx, ty (où va chaque grain), teinte, force. Rien ici n'est propre à la méduse.
 const ABSENT = 0, TENU = 1, NAIT = 2;
 export const lisse = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -8,8 +8,8 @@ export const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1
 export class Matiere {
   constructor(forme, W, H) {
     this.forme = forme; const n = forme.n;
-    for (const k of ['x', 'y', 'vx', 'vy', 'age', 'px', 'py', 'retard', 'dx', 'dy', 'vu']) this[k] = new Float32Array(n);
-    this.etat = new Uint8Array(n);
+    for (const k of ['x', 'y', 'vx', 'vy', 'age', 'px', 'py', 'retard', 'dx', 'dy', 'vu', 'u']) this[k] = new Float32Array(n);
+    this.etat = new Uint8Array(n); this.hote = new Uint8Array(n);
     this.hasard = Float32Array.from({ length: n }, () => Math.random()); this.naissance = null;
     this.somme = new Float32Array(W * H); this.sommeT = new Float32Array(W * H); this.W = W; this.H = H;
   }
@@ -23,8 +23,8 @@ export class Matiere {
     this.naissance = naissance; this.a = 0; this.etat.fill(NAIT); this.age.fill(9); this.vu.fill(vu);
     for (let i = 0; i < this.forme.n; i++) [this.retard[i], this.dx[i], this.dy[i]] = naissance.grain(this.forme.rang[i], this.hasard[i], R);
   }
-  // avance : de 0 (rien que le blanc) à 1 (la forme est là). À la fin, on la rejoue à l'envers.
-  naitre(avance, dt, groupe, envers) {
+  // avance : de 0 (rien que le blanc) à 1 (la forme est là).
+  naitre(avance, dt, groupe) {
     const f = this.forme, { x, y, vx, vy, px, py, retard, dx, dy, vu } = this, { part, cases, poissons } = this.naissance; this.a = avance;
     for (let i = 0; i < f.n; i++) {
       const s = cases ? 1 : lisse((avance - retard[i] * (1 - part)) / part), reste = (1 - s) * (1 - s);
@@ -35,7 +35,30 @@ export class Matiere {
       const nx = f.tx[i] + dx[i] * reste + Math.sin(reste * 5 + i) * dx[i] * 0.25 * reste, ny = f.ty[i] + dy[i] * reste;
       vx[i] = (nx - x[i]) / dt; vy[i] = (ny - y[i]) / dt; x[i] = nx; y[i] = ny; px[i] = f.tx[i]; py[i] = f.ty[i]; vu[i] = s;
     }
-    if (avance >= 1 && !envers) { this.etat.fill(TENU); this.naissance = null; }
+    if (avance >= 1) { this.etat.fill(TENU); this.naissance = null; }
+  }
+  // La fin : chaque grain va dans la moitié de boule de son côté. cotes : la direction de chaque moitié, vue du centre.
+  partager(cotes) {
+    const f = this.forme;
+    for (let i = 0; i < f.n; i++) {
+      const la = cotes.map(a => (f.tx[i] - f.x) * Math.cos(a) + (f.ty[i] - f.y) * Math.sin(a) + (this.hasard[i] - 0.5) * f.R * 0.5), k = la.indexOf(Math.max(...la));
+      const d = Math.sqrt(Math.random()), a = cotes.length > 1 ? (Math.random() - 0.5) * Math.PI : Math.random() * 2 * Math.PI;
+      this.hote[i] = k; this.dx[i] = d * Math.cos(a); this.dy[i] = d * Math.sin(a); // sa place dans la moitié : vers l'extérieur, et le long du corps
+      this.u[i] = Math.min(1, Math.max(0, 0.5 - this.dy[i] * 0.5 + (Math.random() - 0.5) * 0.25));
+    }
+  }
+  // avance : de 0 (la forme est là) à 1 (tout est en boule). separe : de 0 (une boule) à 1 (deux poissons).
+  // Le but de chaque grain est attaché au corps de son poisson : il ne peut pas traîner derrière.
+  rejoindre(avance, separe, boule, corps) {
+    const f = this.forme, { x, y, vu, retard, u, hote, hasard, dx, dy } = this, { part } = this.naissance;
+    this.reste = 1 - lisse((separe - 0.75) / 0.25);
+    for (let i = 0; i < f.n; i++) {
+      const p = corps[hote[i]], c = p.squelette, k = Math.round(u[i] * (c.length / 2 - 1)) * 2, ca = Math.cos(p.cote), sa = Math.sin(p.cote), ex = dx[i] * boule.R + p.ecart, ey = dy[i] * boule.R * p.sens;
+      const bx = boule.x + ca * ex - sa * ey, by = boule.y + sa * ex + ca * ey, m = lisse(separe * 1.3 - hasard[i] * 0.3);
+      const X = bx + (c[k] + (hasard[i] - 0.5) * 0.9 - bx) * m, Y = by + (c[k + 1] + (hasard[i] * 7 % 1 - 0.5) * 0.9 - by) * m;
+      const s = 1 - lisse((avance - retard[i] * (1 - part)) / part), va = 1 - s, arc = Math.sin(Math.PI * va) * Math.sin(i) * 0.12, gx = X - f.tx[i], gy = Y - f.ty[i];
+      x[i] = f.tx[i] + gx * va - gy * arc; y[i] = f.ty[i] + gy * va + gx * arc; vu[i] = s;
+    }
   }
   avancer(dt) {
     const f = this.forme, { x, y, vx, vy, age, px, py } = this;
@@ -54,7 +77,7 @@ export class Matiere {
     for (let i = 0; i < forme.n; i++) {
       if (this.etat[i] === ABSENT) continue;
       let w = forme.force[i], t = forme.teinte[i];
-      if (this.etat[i] === NAIT) { if (!nait.cases) { w *= nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = Math.min(1, t + (1 - vu[i]) * eclat); } if (w < 0.005) continue; }
+      if (this.etat[i] === NAIT) { if (!nait.cases) { w *= nait.fonte ? this.reste : nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = nait.fonte ? t * lisse((vu[i] - 0.2) / 0.6) : Math.min(1, t + (1 - vu[i]) * eclat); } if (w < 0.005) continue; }
       const gx = x[i] - 0.5, gy = y[i] - 0.5, a = Math.floor(gx), b = Math.floor(gy);
       if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) continue;
       const u = gx - a, v = gy - b, k = b * W + a;

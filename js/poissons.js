@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.masse = 1; this.cible = this.sortie = this.acte = null; this.dehors = 0; this.visiteur = false; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
+    this.masse = 1; this.cible = this.sortie = this.acte = null; this.dehors = 0; this.visiteur = this.attend = false; this.route = null; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }
@@ -25,33 +25,42 @@ export class Poisson {
   // Renaît à un endroit précis, petit et lent, prêt à filer.
   poser(x, y, cap) {
     this.x = x; this.y = y; this.cap = this.but = cap; this.elan = 0.5; this.reste = alea(22, 40); this.vx = this.vy = 0; this.chemin.length = 0;
-    this.cache = this.fige = false; this.essor = 0; this.cible = this.sortie = null;
+    this.cache = this.fige = this.attend = false; this.essor = 0; this.cible = this.sortie = this.route = null;
     for (let k = 0; k < 40; k++) this.chemin.push(x - Math.cos(cap) * k * 0.3, y - Math.sin(cap) * k * 0.3);
   }
+  // Le corps vient s'aligner sur un point, par son milieu.
+  centrer(x, y, r) { const L = 3.5 * this.gabarit * r.taille; this.glisser(x + Math.cos(this.cap) * L - this.x, y + Math.sin(this.cap) * L - this.y); }
   longueur(r) { return 7 * this.gabarit * r.taille * (0.15 + 0.85 * this.masse); }
   largeur(r) { return 0.62 * this.gabarit * r.taille * this.masse; }
 
-  avancer(dt, W, H, autres, zones, rive = [0, W]) {
+  avancer(dt, W, H, autres, zones) {
+    if (this.attend) { this.phase += dt * 5; this.vx = this.vy = 0; return 0; } // la matière le rejoint : il ondule sur place
     // Il sort d'une forme : il va droit devant lui, sans rien contourner, puis reprend sa nage.
     if (this.essor > 0) {
       this.but = this.capEssor + Math.sin(this.phase * 0.16) * 0.22;
       const pas = this.nager(dt); this.essor -= pas;
-      if (this.essor <= 0 && !this.sortie) { this.reste = alea(2, 14); this.elan = alea(0.85, 1.15); }
+      if (this.essor <= 0 && !this.sortie) { this.reste = alea(2, 14); this.elan = Math.max(this.elan, 0.85); }
       return pas;
     }
     if (this.fige) { this.elan += (0.1 - this.elan) * dt * 7; return this.nager(dt); } // il fond sur place
     if (this.cible) return this.rejoindre(dt, this.cible);
     if (this.sortie && (this.sortie.attente -= dt) < 0) return this.sortir(dt, W, H);
     // Il change de direction d'un coup sec, tous les 12 à 45 carrés.
-    if (this.reste <= 0) {
+    const { route } = this, vers = route && Math.atan2(route.y - this.y, route.x - this.x);
+    if (this.reste <= 0 && route) {
+      // En route vers un autre coin de l'écran : il zigzague autour de sa direction.
+      this.but = vers + (Math.random() < 0.5 ? -1 : 1) * alea(0.2, Math.random() < 0.25 ? 1.1 : 0.65);
+      this.reste = alea(12, 34); this.elan = alea(0.75, 1.3);
+      if (Math.random() < 0.6) this.eclat = alea(0.5, 1);
+    } else if (this.reste <= 0) {
       this.but = this.cap + (Math.random() < 0.5 ? -1 : 1) * alea(0.25, Math.random() < 0.35 ? 2.3 : 1.0);
       this.reste = alea(12, 45); this.elan = alea(0.75, 1.35);
       if (Math.random() < 0.6) this.eclat = alea(0.5, 1);
     }
-    // Tant que des formes sont là, les poissons libres restent de leur côté de l'écran.
-    const bord = 5, [g, d] = this.pris ? [0, W] : rive;
-    if (this.x < g + bord || this.x > d - bord || this.y < bord || this.y > H - bord) {
-      const versCentre = Math.atan2(H * 0.5 - this.y, (g + d) / 2 - this.x);
+    const bord = 5, auBord = this.x < bord || this.x > W - bord || this.y < bord || this.y > H - bord;
+    if (route) this.but += ecart(vers, this.but) * Math.min(1, dt * (auBord && !route.sort ? 14 : 1.6));
+    else if (auBord) {
+      const versCentre = Math.atan2(H * 0.5 - this.y, W * 0.5 - this.x);
       if (Math.abs(ecart(versCentre, this.but)) > 1.2) this.but = versCentre + alea(-0.9, 0.9);
     }
     for (const o of autres) {
@@ -83,6 +92,15 @@ export class Poisson {
     if (this.x < -DEHORS || this.y < -DEHORS || this.x > W + DEHORS || this.y > H + DEHORS) { this.cache = true; this.sortie = null; }
     return this.nager(dt);
   }
+  // Déplace tout le corps d'un bloc.
+  glisser(dx, dy) { this.x += dx; this.y += dy; for (let k = 0; k < this.chemin.length; k += 2) { this.chemin[k] += dx; this.chemin[k + 1] += dy; } }
+  // Des points répartis de la tête à la queue, sur toute la longueur.
+  squelette(r, n = 18) {
+    const c = this.chemin, pas = 7 * this.gabarit * r.taille / (n - 1), la = [c[0], c[1]]; let s = 0;
+    for (let k = 2; k + 1 < c.length && la.length < n * 2; k += 2) { s += Math.hypot(c[k] - c[k - 2], c[k + 1] - c[k - 1]); while (s >= pas && la.length < n * 2) { la.push(c[k], c[k + 1]); s -= pas; } }
+    while (la.length < n * 2) la.push(la[la.length - 2], la[la.length - 1]);
+    return la;
+  }
   nager(dt) {
     const tour = ecart(this.but, this.cap);
     this.cap += Math.sign(tour) * Math.min(Math.abs(tour), 13 * dt);
@@ -97,11 +115,11 @@ export class Poisson {
 
   // Parcourt le corps de la tête à la queue : f(x, y, demi-largeur, position de 0 à 1).
   corps(r, f) {
-    const L = this.longueur(r), l = this.largeur(r), c = this.chemin;
-    let s = 0, dernier = 0;
-    for (let k = 0; k + 3 < c.length && s <= L; k += 2) {
+    const L = this.longueur(r), l = this.largeur(r), c = this.chemin, tout = Math.max(L, 7 * this.gabarit * r.taille);
+    let s = 0, dernier = 0, k = 0;
+    for (; k + 3 < c.length && s <= tout; k += 2) {
       const dx = c[k] - c[k + 2], dy = c[k + 1] - c[k + 3], d = Math.hypot(dx, dy) || 1e-4;
-      if (s >= dernier) {
+      if (s <= L && s >= dernier) {
         const t = s / L, onde = Math.sin(this.phase - s * 0.8) * 0.55 * t * r.taille;
         f(c[k] - dy / d * onde, c[k + 1] + dx / d * onde, l * (t < 0.3 ? 0.7 + t : 1.25 * (1 - t * 0.75)), t);
         dernier = s + 0.45;
@@ -109,7 +127,6 @@ export class Poisson {
       s += d;
     }
     // On oublie le chemin au-delà du corps.
-    const garder = Math.ceil(L * 2 / Math.max(0.05, Math.hypot(c[0] - c[2], c[1] - c[3]))) * 2 + 60;
-    if (c.length > garder) c.length = garder;
+    if (c.length > k + 40) c.length = k + 40;
   }
 }

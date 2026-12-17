@@ -40,10 +40,10 @@ function goutte(x, y, force, vie) {
 
 function avancer(dt) {
   scene.avancer(dt, eau);
-  const { zones, rive } = scene;
+  const { zones } = scene;
   for (const p of poissons) {
     if (p.cache) continue;
-    const pas = p.avancer(dt, W, H, poissons, zones, rive);
+    const pas = p.avancer(dt, W, H, poissons, zones);
     if (p.cache) continue;
     eau.pousser(p.x, p.y, p.vx * 0.5, p.vy * 0.5, 2.6, 0.35 * r.courant);
     let qx = p.x, qy = p.y;
