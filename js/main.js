@@ -1,16 +1,18 @@
-import { chargerReglages, monterPanneau } from './reglages.js';
+import { ACCENTS, chargerReglages, monterPanneau } from './reglages.js';
 import { Fluide } from './fluide.js';
 import { Poisson } from './poissons.js';
 import { Rendu } from './rendu.js';
 import { Reperes } from './reperes.js';
 import { Scene, etroit } from './scene.js';
+import { Depot } from './matiere.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
 const rendu = new Rendu(canvas), reperes = new Reperes(document.getElementById('reperes'));
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
-let W, H, eau, matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, dessus;
+let W, H, eau, matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, dessus, accent, depot;
+let teinteLueur = ACCENTS[0].lueur; // la couleur du halo des formes, qui glisse de l'une à l'autre
 const poissons = []; let gouttes = [];
 const scene = new Scene(r, poissons);
 
@@ -19,7 +21,8 @@ function installer() {
   ({ W, H, casePx } = rendu.ajuster(r.carre));
   reperes.ajuster(casePx);
   eau = new Fluide(W, H);
-  [matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, dessus] = Array.from({ length: 10 }, () => new Float32Array(W * H));
+  [matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, dessus, accent] = Array.from({ length: 11 }, () => new Float32Array(W * H));
+  depot = new Depot(W, H);
   gouttes = [];
   for (const p of poissons) p.ramener(W, H);
   peupler();
@@ -90,13 +93,17 @@ function peindre(dt, temps) {
   }
   // La forme, par-dessus les poissons ; sa couleur s'efface avec la trace.
   for (let k = 0; k < part.length; k++) { part[k] = trace[k] > 0 ? part[k] * 0.97 : 0; lueur[k] *= 0.9; }
-  for (const acte of scene.visibles) acte.matiere.peindre((k, v, c) => {
+  const deposer = (k, v, c, a) => {
+    if (c > 0.05) accent[k] = a;
     if (dessus[k] > 0.45) part[k] = 0; // un poisson passe devant : il garde sa couleur
     else if (v > matiere[k]) { corps[k] = 1; matiere[k] = v; part[k] = c; } else part[k] = Math.max(part[k], c * v);
     lueur[k] += v * c * 0.35;
-  });
+  };
+  for (const acte of scene.visibles) acte.matiere.peindre(depot, deposer);
+  if (scene.mue) { depot.vider(); scene.mue.deposer(depot); depot.lire(deposer); }
+  if (scene.actes.length) { const { lueur: voulue } = ACCENTS[scene.actes[0].forme.accent]; teinteLueur = teinteLueur.map((v, k) => v + (voulue[k] - v) * Math.min(1, dt * 1.4)); }
   for (const { annonce, forme: f } of scene.visibles) if (annonce > 0) {
-    const R = f.Rmax * 1.5, x = f.x, y = f.y + f.Rmax * 0.3;
+    const R = f.Rmax * 1.5, x = f.x, y = f.y + f.Rmax * f.bas * 0.45;
     for (let j = Math.max(0, y - 2 * R | 0); j < Math.min(H, y + 2 * R); j++) for (let i = Math.max(0, x - 2 * R | 0); i < Math.min(W, x + 2 * R); i++)
       lueur[j * W + i] += annonce * 0.045 * Math.exp(-((i - x) ** 2 + (j - y) ** 2) / (R * R));
   }
@@ -107,7 +114,7 @@ function peindre(dt, temps) {
     trace[k] = Math.max(matiere[k] > 0.6 ? 1 : 0, trace[k] - dt / duree);
   }
   flouter();
-  rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur }, r, temps);
+  rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent }, r, temps, teinteLueur);
   if (r.reperes) reperes.dessiner(scene.actes.length ? [] : poissons.filter(p => !p.cache), scene.reperes(), r, dt);
 }
 
@@ -144,7 +151,7 @@ monterPanneau(r, cle => {
   else if (cle === 'poissons') peupler();
   else if (cle === 'reperes') reperes.effacer();
   else if (cle === 'suite') scene.passer();
-  else if (cle === 'apparition') scene.rejouer();
+  else if (cle === 'apparition' || cle === 'scene') scene.rejouer();
   else if (cle === 'tailleForme' || cle === 'place') scene.installer(W, H);
   else if (cle === 'nombre') { const enCours = scene.actes.length; scene.arreter(); peupler(); if (enCours) scene.lancer(); }
 });

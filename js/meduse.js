@@ -10,6 +10,7 @@ export class Meduse {
   constructor(W, H, r, echelle, place, hauteur) {
     this.R = Math.max(3.5, Math.min(H * 0.225, W * 0.42) * r.tailleForme * echelle);
     const R = this.Rmax = this.R;
+    this.accent = 0; this.bas = 0.7; this.ampleur = 2;
     this.gonfle = 1; this.vGonfle = 0; this.voulu = 1; // taille actuelle, de 0 à 1, et taille voulue
     const marge = R * 1.7 + 1;
     this.ancreX = Math.min(W - marge, Math.max(marge, W * place)); this.ancreY = H * hauteur - R * 0.62;

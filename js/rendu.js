@@ -1,7 +1,7 @@
 // Le rendu : une texture d'un point par case, dessinée en carrés et en chiffres par la carte graphique.
 // Première texture : R = matière (0 à 1), G = étincelle, B = halo flou, A = trace laissée par le passage.
-// Seconde texture : R = part de la couleur de la forme, G = appartient à la forme, B = lueur colorée.
-import { COULEURS, ETINCELLE, VERT } from './reglages.js';
+// Seconde texture : R = part de la couleur de la forme, G = appartient à la forme, B = lueur colorée, A = quelle couleur (rang dans ACCENTS).
+import { COULEURS, ETINCELLE, ACCENTS } from './reglages.js';
 
 const SIGNES = '0123456789{}<>/;=()[]+*#&$';
 const PLAGES = { chiffres: [0, 10], binaire: [0, 2], code: [0, SIGNES.length] };
@@ -11,22 +11,24 @@ const VS = `#version 300 es
 in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 const FS = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D champ, palette, signes, formes;
+uniform sampler2D champ, palette, signes, formes; uniform vec3 teinteLueur;
 uniform vec2 grille; uniform float carre, hauteur, halo, trait, temps;
 uniform int style; uniform ivec2 plage;
 out vec4 sortie;
 
 uint brouiller(uint x){ x = x * 747796405u + 2891336453u; x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u; return (x >> 22u) ^ x; }
-vec3 rangee(float v, float n){ return texture(palette, vec2((clamp(v, 0., 1.) * 255. + .5) / 256., (n + .5) / 3.)).rgb; }
+vec3 rangee(float v, float n){ return texture(palette, vec2((clamp(v, 0., 1.) * 255. + .5) / 256., (n + .5) / ${2 + ACCENTS.length}.)).rgb; }
 
-vec3 teinte(float v, float part){ return mix(rangee(v, 0.), rangee(v, 2.), part); }
+float accent;
+vec3 teinte(float v, float part){ return mix(rangee(v, 0.), rangee(v, 2. + accent), part); }
 
 void main(){
   vec2 pos = vec2(gl_FragCoord.x, hauteur - gl_FragCoord.y), q = pos / carre;
   ivec2 c = ivec2(q);
   vec4 t = texelFetch(champ, c, 0), m = texelFetch(formes, c, 0);
+  accent = floor(m.a * 255. + .5);
   vec3 fond = vec3(1.) - texture(champ, q / grille).b * halo * vec3(.30, .33, .32);
-  fond = min(fond, mix(vec3(1.), vec3(.80, .97, .90), texture(formes, q / grille).b * halo));
+  fond = min(fond, mix(vec3(1.), teinteLueur, texture(formes, q / grille).b * halo));
   bool chaud = t.g > .12;
   float plein = chaud ? 1. : t.r;
   vec3 couleur = fond;
@@ -78,9 +80,9 @@ export class Rendu {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['champ', 'palette', 'signes', 'formes', 'grille', 'carre', 'hauteur', 'halo', 'trait', 'temps', 'style', 'plage']) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['champ', 'palette', 'signes', 'formes', 'grille', 'carre', 'hauteur', 'halo', 'trait', 'temps', 'style', 'plage', 'teinteLueur']) this.u[n] = gl.getUniformLocation(prog, n);
     this.texture(0, gl.LINEAR); this.texture(1, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...degrade(COULEURS), ...degrade(ETINCELLE), ...degrade(VERT)]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 2 + ACCENTS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([COULEURS, ETINCELLE, ...ACCENTS.map(a => a.degrade)].flatMap(degrade)));
     this.texture(2, gl.NEAREST); this.texture(3, gl.LINEAR);
     gl.uniform1i(this.u.champ, 0); gl.uniform1i(this.u.palette, 1); gl.uniform1i(this.u.signes, 2); gl.uniform1i(this.u.formes, 3);
   }
@@ -118,17 +120,17 @@ export class Rendu {
     this.graver();
     return { W: this.W, H: this.H, casePx: this.px / dpr };
   }
-  dessiner({ matiere, etincelle, flou, trace, part, corps, lueur }, r, temps) {
+  dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent }, r, temps, teinteLueur) {
     const gl = this.gl, o = this.octets, f = this.octets2;
     for (let k = 0, i = 0; k < matiere.length; k++, i += 4) {
       o[i] = matiere[k] * 255; o[i + 1] = etincelle[k] * 255; o[i + 2] = Math.min(1, flou[k]) * 255; o[i + 3] = trace[k] * 255;
-      f[i] = part[k] * 255; f[i + 1] = corps[k] * 255; f[i + 2] = Math.min(1, lueur[k]) * 255; f[i + 3] = 255;
+      f[i] = part[k] * 255; f[i + 1] = corps[k] * 255; f[i + 2] = Math.min(1, lueur[k]) * 255; f[i + 3] = accent[k];
     }
     gl.activeTexture(gl.TEXTURE0);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.W, this.H, gl.RGBA, gl.UNSIGNED_BYTE, o);
     gl.activeTexture(gl.TEXTURE3);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.W, this.H, gl.RGBA, gl.UNSIGNED_BYTE, f);
-    gl.uniform1f(this.u.halo, r.halo); gl.uniform1f(this.u.temps, temps % 3600);
+    gl.uniform3f(this.u.teinteLueur, ...teinteLueur); gl.uniform1f(this.u.halo, r.halo); gl.uniform1f(this.u.temps, temps % 3600);
     gl.uniform1i(this.u.style, STYLES[r.style] ?? 2); gl.uniform2i(this.u.plage, ...(PLAGES[r.signes] || PLAGES.chiffres));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
