@@ -2,6 +2,7 @@ import { NAISSANCES } from './naissances.js';
 
 // Tous les réglages de l'animation. Pour les poissons, 1 = la valeur mesurée dans fluid-animation.mp4.
 export const DEFAUTS = {
+  version: 3,       // change quand l'apparition par défaut change
   poissons: 8,      // davantage sur un très grand écran, moins sur un téléphone
   vitesse: 0.95,    // 1 = 60 cases par seconde, comme la vidéo
   taille: 1,        // taille des poissons
@@ -14,7 +15,7 @@ export const DEFAUTS = {
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
   scene: 'boucle',  // boucle | poissons | forme
-  apparition: 'melange', // melange, ou une seule façon (voir naissances.js)
+  apparition: 'fusion', // melange, ou une seule façon (voir naissances.js)
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 13,   // secondes de vie de la forme
   nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
@@ -62,7 +63,11 @@ const CHOIX = [
 const CLE = 'hero-poissons';
 
 export function chargerReglages() {
-  try { const { naissance, plongees, ...r } = { ...DEFAUTS, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; return r; } // naissance et plongees : anciens réglages
+  try {
+    const { naissance, plongees, ...r } = JSON.parse(localStorage.getItem(CLE) || '{}'); // naissance et plongees : anciens réglages
+    if (r.version !== DEFAUTS.version) delete r.apparition;
+    return { ...DEFAUTS, ...r, version: DEFAUTS.version };
+  }
   catch { return { ...DEFAUTS }; }
 }
 

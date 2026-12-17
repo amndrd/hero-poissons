@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.masse = 1; this.cible = this.sortie = this.acte = null; this.dehors = 0; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
+    this.masse = 1; this.cible = this.sortie = this.acte = null; this.dehors = 0; this.visiteur = false; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }

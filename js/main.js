@@ -10,16 +10,16 @@ const r = chargerReglages();
 const rendu = new Rendu(canvas), reperes = new Reperes(document.getElementById('reperes'));
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
-let W, H, eau, matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur;
-let poissons = [], gouttes = [];
-const scene = new Scene(r);
+let W, H, eau, matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, dessus;
+const poissons = []; let gouttes = [];
+const scene = new Scene(r, poissons);
 
 function installer() {
   let casePx;
   ({ W, H, casePx } = rendu.ajuster(r.carre));
   reperes.ajuster(casePx);
   eau = new Fluide(W, H);
-  [matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur] = Array.from({ length: 9 }, () => new Float32Array(W * H));
+  [matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, dessus] = Array.from({ length: 10 }, () => new Float32Array(W * H));
   gouttes = [];
   for (const p of poissons) p.ramener(W, H);
   peupler();
@@ -27,9 +27,10 @@ function installer() {
 }
 function peupler() {
   const n = Math.max(etroit(W) ? Math.min(4, r.poissons) : r.poissons, Math.round(r.poissons * W * H / 6600));
-  while (poissons.length < n) poissons.push(new Poisson(W, H));
+  const trop = () => poissons.filter(p => !p.visiteur).length - n; // les visiteurs ne comptent pas
+  while (trop() < 0) poissons.push(new Poisson(W, H));
   // On retire d'abord les poissons libres, pour ne pas casser une forme en cours.
-  for (let k = poissons.length - 1; k >= 0 && poissons.length > n; k--) if (!poissons[k].pris) poissons.splice(k, 1);
+  for (let k = poissons.length - 1; k >= 0 && trop() > 0; k--) if (!poissons[k].pris && !poissons[k].visiteur) poissons.splice(k, 1);
 }
 
 // Une goutte de couleur laissée derrière un poisson. L'eau l'emporte et elle pâlit.
@@ -38,7 +39,7 @@ function goutte(x, y, force, vie) {
 }
 
 function avancer(dt) {
-  scene.avancer(dt, poissons, eau);
+  scene.avancer(dt, eau);
   const { zones, rive } = scene;
   for (const p of poissons) {
     if (p.cache) continue;
@@ -70,7 +71,7 @@ function peindre(dt, temps) {
     const i = g.x | 0, j = g.y | 0; if (g.x < 0 || g.y < 0 || i >= W || j >= H) continue;
     const k = j * W + i, v = g.force * Math.pow(1 - g.age / g.vie, 0.8); if (v > matiere[k]) matiere[k] = v;
   }
-  corps.fill(0);
+  corps.fill(0); dessus.fill(0);
   for (const p of poissons) {
     if (p.cache || p.masse < 0.04) continue;
     const plein = Math.min(1, p.masse * 2.5);
@@ -81,6 +82,7 @@ function peindre(dt, temps) {
           const d = Math.hypot(i + 0.5 - x, j + 0.5 - y), a = Math.min(1, Math.max(0, (l + 0.55 - d) / 0.6));
           const k = j * W + i, v = a * plein * (1 - 0.3 * t * t);
           if (v > matiere[k]) matiere[k] = v;
+          if (v > dessus[k]) dessus[k] = v;
         }
     });
     const i = Math.floor(p.x), j = Math.floor(p.y);
@@ -89,7 +91,8 @@ function peindre(dt, temps) {
   // La forme, par-dessus les poissons ; sa couleur s'efface avec la trace.
   for (let k = 0; k < part.length; k++) { part[k] = trace[k] > 0 ? part[k] * 0.97 : 0; lueur[k] *= 0.9; }
   for (const acte of scene.visibles) acte.matiere.peindre((k, v, c) => {
-    if (v > matiere[k]) { corps[k] = 1; matiere[k] = v; part[k] = c; } else part[k] = Math.max(part[k], c * v);
+    if (dessus[k] > 0.45) part[k] = 0; // un poisson passe devant : il garde sa couleur
+    else if (v > matiere[k]) { corps[k] = 1; matiere[k] = v; part[k] = c; } else part[k] = Math.max(part[k], c * v);
     lueur[k] += v * c * 0.35;
   });
   for (const { annonce, forme: f } of scene.visibles) if (annonce > 0) {
@@ -140,9 +143,9 @@ monterPanneau(r, cle => {
   if (cle === 'carre') installer();
   else if (cle === 'poissons') peupler();
   else if (cle === 'reperes') reperes.effacer();
-  else if (cle === 'suite') scene.passer(poissons);
-  else if (cle === 'apparition') scene.rejouer(poissons);
+  else if (cle === 'suite') scene.passer();
+  else if (cle === 'apparition') scene.rejouer();
   else if (cle === 'tailleForme' || cle === 'place') scene.installer(W, H);
-  else if (cle === 'nombre') { const enCours = scene.actes.length; scene.arreter(); peupler(); if (enCours) scene.lancer(poissons); }
+  else if (cle === 'nombre') { const enCours = scene.actes.length; scene.arreter(); peupler(); if (enCours) scene.lancer(); }
 });
 requestAnimationFrame(image);

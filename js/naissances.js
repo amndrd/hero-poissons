@@ -4,6 +4,10 @@
 // poissons : les grains partent du corps des poissons qui fusionnent. cases : la page s'allume case par case au lieu de suivre les grains. eclat : couleur vive à l'arrivée.
 const cloche = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // hasard resserré autour de 0, entre -1 et 1
 
+// Le retour dans le blanc, joué à l'envers : les filaments s'effacent d'abord, la tête en dernier. Chaque grain reste presque à sa place.
+export const RETRAIT = { duree: 4.8, part: 0.5, eclat: 0.15,
+  grain: (rang, h, R) => [rang * 0.6 + h * 0.4, cloche() * R * 0.7, cloche() * R * 0.5 + R * 0.6] };
+
 export const NAISSANCES = {
   // Deux poissons se rencontrent nez à nez, se fondent l'un dans l'autre, et la méduse s'ouvre.
   fusion: { nom: 'Deux poissons fusionnent', duree: 2.3, part: 0.5, taille: 0.4, eclat: 0.35, poissons: true,
