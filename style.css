@@ -1,0 +1,29 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #fff; }
+body { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #05071c; overflow: hidden; }
+
+.hero { position: relative; width: 100%; height: 100vh; height: 100svh; }
+#eau { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#reperes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.ouvrir, .reglages button {
+  font: inherit; color: inherit; background: #fff; border: 1px solid #c9d8f5; cursor: pointer;
+}
+.ouvrir { position: fixed; left: 16px; bottom: 16px; padding: 8px 12px; }
+.ouvrir:hover, .reglages button:hover { border-color: #2a5cc4; }
+.ouvrir:focus-visible, .reglages :focus-visible { outline: 2px solid #2a5cc4; outline-offset: 2px; }
+
+.reglages {
+  position: fixed; left: 16px; bottom: 60px; width: 280px; max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 80px); overflow: auto;
+  padding: 16px; background: #fff; border: 1px solid #c9d8f5; display: grid; gap: 12px;
+}
+.reglages[hidden] { display: none; }
+.reglages label { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
+.reglages output { font-variant-numeric: tabular-nums; color: #2a5cc4; }
+.reglages select { grid-column: 1 / -1; font: inherit; color: inherit; background: #fff; border: 1px solid #c9d8f5; padding: 6px; }
+.reglages .case { grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
+.reglages .case input { grid-column: auto; width: auto; }
+.reglages input { grid-column: 1 / -1; width: 100%; accent-color: #05071c; }
+.reglages .boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.reglages button { padding: 8px 6px; }
