@@ -10,7 +10,7 @@ export class Meduse {
   constructor(W, H, r, echelle, place, hauteur) {
     this.R = Math.max(3.5, Math.min(H * 0.225, W * 0.42) * r.tailleForme * echelle);
     const R = this.Rmax = this.R;
-    this.jeune = 0; this.gonfle = 1; this.vGonfle = 0; this.voulu = 1; // taille actuelle, de 0 à 1, et taille voulue
+    this.gonfle = 1; this.vGonfle = 0; this.voulu = 1; // taille actuelle, de 0 à 1, et taille voulue
     const marge = R * 1.7 + 1;
     this.ancreX = Math.min(W - marge, Math.max(marge, W * place)); this.ancreY = H * hauteur - R * 0.62;
     this.periode = 1.6 + 0.5 * Math.min(1, R / 12); // les petites battent plus vite
@@ -59,10 +59,10 @@ export class Meduse {
     this.racines(); for (const c of this.chaines) for (let j = 0; j < c.n; j++) { c.x[j] = c.ox[j] = c.rx; c.y[j] = c.oy[j] = c.ry + j * c.pas * this.gonfle; }
     this.placer();
   }
-  // Au tout début : un bourgeon.
-  bourgeon() {
-    this.jeune = 1; this.gonfle = this.voulu = 0.2; this.R = this.Rmax * 0.2; this.racines();
-    for (const c of this.chaines) for (let j = 0; j < c.n; j++) { c.x[j] = c.ox[j] = c.rx; c.y[j] = c.oy[j] = c.ry + j * c.pas * 0.2; }
+  // Elle commence plus petite.
+  bourgeon(taille) {
+    this.gonfle = this.voulu = taille; this.R = this.Rmax * taille; this.racines();
+    for (const c of this.chaines) for (let j = 0; j < c.n; j++) { c.x[j] = c.ox[j] = c.rx; c.y[j] = c.oy[j] = c.ry + j * c.pas * taille; }
     this.placer();
   }
 
@@ -105,9 +105,7 @@ export class Meduse {
     if (pousse > 0) eau.pousser(this.x, this.y + R * 0.35, -Math.sin(this.penche) * pousse * R * 1.2, pousse * R * 1.2, R * 0.8, 0.1);
 
     this.racines();
-    // Toute jeune, ses filaments tombent plus vite : on reconnaît la méduse dès le premier poisson.
-    this.jeune *= Math.exp(-dt * 0.55);
-    const frein = Math.exp(-dt * 2.6), poids = this.Rmax * 1.35 * (1 + 4 * this.jeune);
+    const frein = Math.exp(-dt * 2.6), poids = this.Rmax * 1.35;
     for (const c of this.chaines) {
       const mou = c.sorte === 3 ? 1.25 : 0.8;
       for (let j = 1; j < c.n; j++) {

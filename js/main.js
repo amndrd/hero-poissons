@@ -89,6 +89,11 @@ function peindre(dt, temps) {
     if (v > matiere[k]) { corps[k] = 1; matiere[k] = v; part[k] = c; } else part[k] = Math.max(part[k], c * v);
     lueur[k] += v * c * 0.35;
   });
+  for (const { annonce, forme: f } of scene.visibles) if (annonce > 0) {
+    const R = f.Rmax * 1.5, x = f.x, y = f.y + f.Rmax * 0.3;
+    for (let j = Math.max(0, y - 2 * R | 0); j < Math.min(H, y + 2 * R); j++) for (let i = Math.max(0, x - 2 * R | 0); i < Math.min(W, x + 2 * R); i++)
+      lueur[j * W + i] += annonce * 0.045 * Math.exp(-((i - x) ** 2 + (j - y) ** 2) / (R * R));
+  }
   etaler(lueur, 3);
   // La trace : les cases traversées gardent leur chiffre un moment, plus ou moins longtemps selon la case.
   for (let k = 0; k < trace.length; k++) {
@@ -133,6 +138,7 @@ monterPanneau(r, cle => {
   else if (cle === 'poissons') peupler();
   else if (cle === 'reperes') reperes.effacer();
   else if (cle === 'suite') scene.passer(poissons);
+  else if (cle === 'naissance') scene.rejouer(poissons);
   else if (cle === 'tailleForme' || cle === 'place') scene.installer(W, H);
   else if (cle === 'nombre') { const enCours = scene.actes.length; scene.arreter(); peupler(); if (enCours) scene.lancer(poissons); }
 });

@@ -1,3 +1,5 @@
+import { NAISSANCES } from './naissances.js';
+
 // Tous les réglages de l'animation. Pour les poissons, 1 = la valeur mesurée dans fluid-animation.mp4.
 export const DEFAUTS = {
   poissons: 8,      // davantage sur un très grand écran, moins sur un téléphone
@@ -12,6 +14,7 @@ export const DEFAUTS = {
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
   scene: 'boucle',  // boucle | poissons | forme
+  naissance: 'surface', // comment les méduses apparaissent (voir naissances.js)
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 13,   // secondes de vie de la forme
   nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
@@ -52,6 +55,7 @@ const CHAMPS = [
 ];
 const CHOIX = [
   ['scene', 'Scène', [['boucle', 'Poissons et méduses'], ['poissons', 'Poissons seuls'], ['forme', 'Méduses en continu']]],
+  ['naissance', 'Apparition', Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
   ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
 ];
