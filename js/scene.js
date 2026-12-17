@@ -1,5 +1,5 @@
-// Le déroulé. Les poissons nagent ; de temps en temps l'un plonge dans le blanc et remonte ailleurs.
-// Puis les formes naissent : deux poissons fusionnent, ou la forme remonte du blanc pendant que d'autres lui laissent la place.
+// Le déroulé. Les poissons nagent, puis les formes naissent presque ensemble : deux poissons fusionnent, ou la forme
+// remonte du blanc pendant que d'autres poissons sortent du cadre. Les poissons libres restent alors de l'autre côté.
 // À la fin, chaque forme se défait et ses poissons en sortent en continuant leur chemin.
 import { Meduse } from './meduse.js';
 import { Matiere, lisse } from './matiere.js';
@@ -38,7 +38,7 @@ class Acte {
       this.temps = this.trajet;
       for (const p of this.groupe) {
         const cote = Math.sign(Math.sin(p.cap - Math.atan2(f.y - p.y, f.x - p.x))) || 1;
-        p.cible = { x: f.x, y: f.y, temps: this.temps, cote }; p.versFond = 0;
+        p.cible = { x: f.x, y: f.y, temps: this.temps, cote };
       }
     } else if (phase === 'naissance') {
       if (this.naissance.taille) f.bourgeon(this.naissance.taille);
@@ -50,9 +50,9 @@ class Acte {
       this.groupe.forEach((p, k) => {
         const [a, devant] = this.issue(); this.caps.push(a);
         p.poser(f.x - Math.cos(a) * f.R * 0.55, f.y + f.R * 0.3 - Math.sin(a) * f.R * 0.55, a);
-        // Le bord est proche : il sort du cadre plutôt que de faire demi-tour, et remontera du blanc ailleurs.
+        // Le bord est proche : il sort du cadre plutôt que de faire demi-tour, et y reviendra plus tard.
         p.essor = Math.min(26, devant); p.capEssor = a;
-        if (devant < 32) { p.sortie = { cap: a, attente: 0 }; p.sous = 0.3 + Math.random() * 1.2; }
+        if (devant < 32) { p.sortie = { cap: a, attente: 0 }; p.dehors = 0.2 + Math.random() * 1; }
         p.depart = k * 0.15; p.masse = 0;
       });
     } else if (phase === 'fini') for (const p of this.groupe) { p.acte = null; p.pris = false; p.masse = 1; }
@@ -70,11 +70,11 @@ class Acte {
     }
     return choix;
   }
-  // Interrompue : elle rend ses poissons ; ceux qu'on ne voyait pas remontent du blanc.
+  // Interrompue : elle rend ses poissons ; ceux qu'on ne voyait pas reviennent par un bord.
   liberer() {
     for (const p of this.groupe) {
-      if (p.cache || p.fige) this.scene.remonter(p);
-      p.cible = p.sortie = p.acte = null; p.pris = false; p.versFond = 0; p.masse = 1;
+      if (p.cache || p.fige) this.scene.rentrer(p);
+      p.cible = p.sortie = p.acte = null; p.pris = false; p.masse = 1;
     }
   }
   // Une lueur dans le blanc annonce la forme avant ses premiers chiffres.
@@ -111,7 +111,7 @@ class Acte {
 }
 
 export class Scene {
-  constructor(r) { this.r = r; this.t = 0; this.tour = 0; this.plongee = 2; this.actes = []; }
+  constructor(r) { this.r = r; this.t = 0; this.tour = 0; this.actes = []; }
   installer(W, H) {
     this.W = W; this.H = H;
     if (!this.actes.length) return;
@@ -141,32 +141,32 @@ export class Scene {
     choix.sort((a, b) => (b.sorte === 'fusion') - (a.sorte === 'fusion')).forEach((place, k) => {
       const groupe = place.sorte === 'fusion' ? this.paire(poissons, place) : this.ecarter(poissons, place.groupe, k);
       if (!groupe.length) return;
-      const acte = new Acte(this, place, groupe, k * DECALAGE + (place.sorte === 'fusion' ? 0.1 : PLACE)); this.actes.push(acte);
+      const acte = new Acte(this, place, groupe, k * DECALAGE + PLACE); this.actes.push(acte);
       if (place.sorte === 'fusion') contact = Math.max(contact, acte.trajet + 0.1);
     });
+    // Les paires partent de façon à se rejoindre presque au même moment, même si elles n'ont pas le même trajet.
+    this.actes.filter(a => a.naissance.poissons).forEach((a, k) => { a.t = a.trajet - contact - k * 0.18; });
     // Les formes qui remontent du blanc commencent un peu avant le contact des poissons : elles arrivent presque ensemble.
     this.actes.filter(a => !a.naissance.poissons).forEach((a, k) => { if (contact) a.t = -Math.max(PLACE, contact - 0.55 + k * DECALAGE); });
   }
   // Les deux poissons les mieux placés pour se rencontrer : à la même distance, de part et d'autre.
   paire(poissons, place) {
     const x = this.W * (this.r.place + (this.seule ? 0 : place.dx)), y = this.H * (this.seule ? 0.5 : place.y) - 3;
-    let la = poissons.filter(p => !p.pris && !p.cache && !p.versFond); if (la.length < 2) la = poissons.filter(p => !p.pris);
+    let la = poissons.filter(p => !p.pris && !p.cache && !p.sortie); if (la.length < 2) la = poissons.filter(p => !p.pris);
     let mieux = 1e9, choix = la.slice(0, 2);
     la.forEach((a, i) => la.slice(i + 1).forEach(b => {
       const da = Math.hypot(a.x - x, a.y - y), db = Math.hypot(b.x - x, b.y - y), face = -((a.x - x) * (b.x - x) + (a.y - y) * (b.y - y)) / (da * db || 1);
       const cout = Math.abs(da - db) - face * 14 + Math.max(da, db) * 0.25 + Math.max(0, 14 - Math.min(da, db)) * 2;
       if (cout < mieux) { mieux = cout; choix = [a, b]; }
     }));
-    for (const p of choix) if (p.cache) this.remonter(p);
+    for (const p of choix) { if (p.cache) this.rentrer(p); p.sortie = null; }
     return choix;
   }
-  // Quelques poissons laissent la place : les uns plongent dans le blanc, les autres sortent du cadre, l'un après l'autre.
+  // Quelques poissons laissent la place : ils sortent du cadre, l'un après l'autre.
   ecarter(poissons, n, k) {
-    return poissons.filter(p => !p.pris).map(p => [p, this.porte(p), p.cache || p.versFond ? -100 : 0])
+    return poissons.filter(p => !p.pris).map(p => [p, this.porte(p), p.cache || p.sortie ? -100 : 0])
       .sort((a, b) => a[1].cout + a[2] - b[1].cout - b[2]).slice(0, n).map(([p, porte, cache], i) => {
-        if (cache) p.sous = 1e9; // il est déjà sous la page : il y reste
-        else if (porte.cout < 22 && Math.random() < 0.6) p.sortie = { cap: porte.cap, attente: (k + i) * 0.2 };
-        else p.plonger(1e9);
+        if (!cache) p.sortie = { cap: porte.cap, attente: (k + i) * 0.2 }; // sinon il est déjà dehors : il y reste
         return p;
       });
   }
@@ -179,21 +179,20 @@ export class Scene {
       return { cap, cout: d + tour * 12 + (traverse ? 60 : 0) };
     }).sort((a, b) => a.cout - b.cout)[0];
   }
-  // Un poisson remonte du blanc, loin des formes, en direction du large.
-  remonter(p) {
-    const { W, H, zones } = this; let x, y, n = 0;
-    do { x = W * (0.12 + Math.random() * 0.76); y = H * (0.15 + Math.random() * 0.7); } while (n++ < 20 && zones.some(z => Math.hypot(x - z.x, y - z.y) < z.rayon * 1.2));
-    p.remonter(x, y, Math.atan2(H / 2 - y, W / 2 - x) + (Math.random() - 0.5) * 2.4);
+  // Un poisson sorti du cadre y revient, par un bord du côté des poissons.
+  rentrer(p) {
+    const { H } = this, [g, d] = this.rive, l = d - g, dehors = 10, h = Math.random();
+    const [x, y] = h < 0.5 ? [g > 0 ? d + dehors : g - dehors, H * (0.15 + Math.random() * 0.7)] : [g + l * (0.2 + Math.random() * 0.6), h < 0.75 ? -dehors : H + dehors];
+    p.rentrer(x, y, Math.atan2(H / 2 - y, g + l / 2 - x) + (Math.random() - 0.5) * 0.8);
   }
-  // Au hasard, un poisson libre plonge dans le blanc et remonte ailleurs. Il en reste toujours assez à l'écran.
-  respirer(dt, poissons) {
-    const libres = poissons.filter(p => !p.pris);
-    for (const p of libres) if (p.cache && (p.sous -= dt) < 0) this.remonter(p);
-    if ((this.plongee -= dt * this.r.plongees) > 0) return;
-    this.plongee = 1 + Math.random() * 2.6;
-    const la = libres.filter(p => !p.cache && !p.fond && !p.versFond), seuil = this.actes.length ? 1 : Math.ceil(libres.length * 0.65);
-    if (la.length <= seuil) return;
-    la[Math.random() * la.length | 0].plonger(this.actes.length ? 0.2 + Math.random() * 0.6 : 0.6 + Math.random() * 1.8);
+  // Les poissons libres sortis du cadre reviennent au bout d'un moment.
+  ramener(dt, poissons) { for (const p of poissons) if (p.cache && !p.pris && (p.dehors -= dt) < 0) this.rentrer(p); }
+  // La partie de l'écran laissée aux poissons libres : le côté le plus large, sans les formes. Sur un écran étroit, tout l'écran.
+  get rive() {
+    const la = etroit(this.W) ? [] : this.actes.filter(a => a.phase !== 'eclat' && a.phase !== 'fini').map(a => a.forme);
+    if (!la.length) return [0, this.W];
+    const g = Math.min(...la.map(f => f.ancreX - f.Rmax * 1.9)), d = Math.max(...la.map(f => f.ancreX + f.Rmax * 1.9));
+    return g > this.W - d ? [0, Math.max(18, g)] : [Math.min(this.W - 18, d), this.W];
   }
   // Rejoue la naissance (quand on en choisit une autre dans le panneau).
   rejouer(poissons) { this.arreter(); this.lancer(poissons); }
@@ -203,7 +202,7 @@ export class Scene {
     else for (const a of this.actes) if (a.phase === 'vie') a.vers('eclat');
   }
   avancer(dt, poissons, eau) {
-    const { r } = this; this.respirer(dt, poissons);
+    const { r } = this; this.ramener(dt, poissons);
     if (!this.actes.length) {
       this.t += dt;
       if (r.scene !== 'poissons' && this.t > (r.scene === 'forme' ? 1 : r.dureePoissons)) this.lancer(poissons);

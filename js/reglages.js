@@ -15,7 +15,6 @@ export const DEFAUTS = {
   reperes: false,   // cadres et mesures, comme sur la méduse
   scene: 'boucle',  // boucle | poissons | forme
   apparition: 'melange', // melange, ou une seule façon (voir naissances.js)
-  plongees: 1,      // fréquence des poissons qui plongent dans le blanc et remontent ailleurs
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 13,   // secondes de vie de la forme
   nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
@@ -43,7 +42,6 @@ const CHAMPS = [
   ['poissons', 'Poissons', 1, 40, 1, v => v],
   ['vitesse', 'Vitesse', 0.1, 1.5, 0.05, v => Math.round(v * 100) + ' %'],
   ['taille', 'Taille des poissons', 0.6, 3, 0.1, v => '× ' + v.toFixed(1)],
-  ['plongees', 'Poissons qui plongent', 0, 4, 0.1, v => v ? '× ' + v.toFixed(1) : 'jamais'],
   ['carre', 'Taille des carrés', 6, 28, 1, v => v + ' px'],
   ['trainee', 'Traînée', 0, 4, 0.1, v => '× ' + v.toFixed(1)],
   ['courant', 'Courant', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
@@ -64,7 +62,7 @@ const CHOIX = [
 const CLE = 'hero-poissons';
 
 export function chargerReglages() {
-  try { const { naissance, ...r } = { ...DEFAUTS, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; return r; } // naissance : ancien nom
+  try { const { naissance, plongees, ...r } = { ...DEFAUTS, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; return r; } // naissance et plongees : anciens réglages
   catch { return { ...DEFAUTS }; }
 }
 

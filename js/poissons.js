@@ -1,6 +1,6 @@
 // Un poisson : une tête qui file par à-coups et un corps qui suit exactement son chemin.
 // Unités : la case et la seconde « de la vidéo » (le réglage de vitesse étire le temps, pas les formes).
-const VITESSE = 60, DEHORS = 14, PLONGEE = 1.1; // cases par seconde ; distance au bord où tout le corps est sorti ; secondes pour plonger ou remonter
+const VITESSE = 60, DEHORS = 14; // cases par seconde ; distance au bord où tout le corps est sorti
 const alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.masse = 1; this.cible = this.sortie = this.acte = null; this.fond = this.versFond = this.sous = 0; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
+    this.masse = 1; this.cible = this.sortie = this.acte = null; this.dehors = 0; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }
@@ -25,18 +25,13 @@ export class Poisson {
   // Renaît à un endroit précis, petit et lent, prêt à filer.
   poser(x, y, cap) {
     this.x = x; this.y = y; this.cap = this.but = cap; this.elan = 0.5; this.reste = alea(22, 40); this.vx = this.vy = 0; this.chemin.length = 0;
-    this.cache = this.fige = false; this.essor = 0; this.cible = this.sortie = null; this.fond = this.versFond = 0;
+    this.cache = this.fige = false; this.essor = 0; this.cible = this.sortie = null;
     for (let k = 0; k < 40; k++) this.chemin.push(x - Math.cos(cap) * k * 0.3, y - Math.sin(cap) * k * 0.3);
   }
   longueur(r) { return 7 * this.gabarit * r.taille * (0.15 + 0.85 * this.masse); }
   largeur(r) { return 0.62 * this.gabarit * r.taille * this.masse; }
 
-  avancer(dt, W, H, autres, zones) {
-    if (this.fond !== this.versFond) {
-      this.fond = Math.min(1, Math.max(0, this.fond + Math.sign(this.versFond - this.fond) * dt / PLONGEE));
-      if (this.fond === 1) { this.cache = true; return 0; }
-      if (!this.cible) this.elan += (0.55 - this.elan) * dt * 5; // il ralentit entre deux eaux
-    }
+  avancer(dt, W, H, autres, zones, rive = [0, W]) {
     // Il sort d'une forme : il va droit devant lui, sans rien contourner, puis reprend sa nage.
     if (this.essor > 0) {
       this.but = this.capEssor + Math.sin(this.phase * 0.16) * 0.22;
@@ -53,9 +48,10 @@ export class Poisson {
       this.reste = alea(12, 45); this.elan = alea(0.75, 1.35);
       if (Math.random() < 0.6) this.eclat = alea(0.5, 1);
     }
-    const bord = 5;
-    if (this.x < bord || this.x > W - bord || this.y < bord || this.y > H - bord) {
-      const versCentre = Math.atan2(H * 0.5 - this.y, W * 0.5 - this.x);
+    // Tant que des formes sont là, les poissons libres restent de leur côté de l'écran.
+    const bord = 5, [g, d] = this.pris ? [0, W] : rive;
+    if (this.x < g + bord || this.x > d - bord || this.y < bord || this.y > H - bord) {
+      const versCentre = Math.atan2(H * 0.5 - this.y, (g + d) / 2 - this.x);
       if (Math.abs(ecart(versCentre, this.but)) > 1.2) this.but = versCentre + alea(-0.9, 0.9);
     }
     for (const o of autres) {
@@ -79,10 +75,8 @@ export class Poisson {
     this.but = Math.atan2(dy, dx) + cote * Math.min(1.25, Math.acos(Math.min(1, utile / this.elan)));
     return this.nager(dt);
   }
-  // Il s'enfonce dans le blanc tout en nageant ; « sous » : le temps qu'il y reste (sans fin s'il laisse sa place à une forme).
-  plonger(sous) { this.versFond = 1; this.sous = sous; }
-  // Il remonte du blanc, ailleurs.
-  remonter(x, y, cap) { this.poser(x, y, cap); this.masse = 1; this.elan = 0.8; this.fond = 1; }
+  // Il revient dans le cadre par un bord.
+  rentrer(x, y, cap) { this.poser(x, y, cap); this.masse = 1; this.elan = 1; }
   // Il file tout droit hors du cadre, en ondulant ; une fois dehors, on ne le dessine plus.
   sortir(dt, W, H) {
     this.but = this.sortie.cap + Math.sin(this.phase * 0.16) * 0.35; this.elan += (1.15 - this.elan) * dt * 5;
