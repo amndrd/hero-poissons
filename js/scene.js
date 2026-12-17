@@ -14,7 +14,7 @@ const DESIGNS = { meduse: Meduse, papillon: Papillon };
 // Où vivent les formes : écart horizontal autour de la place choisie, hauteur, échelle.
 const PLACES = {
   meduse: [{ dx: -0.05, y: 0.57, echelle: 1 }, { dx: 0.13, y: 0.36, echelle: 0.78 }, { dx: -0.2, y: 0.3, echelle: 0.62 }],
-  papillon: [{ dx: -0.055, y: 0.5, echelle: 1 }], // un seul, de la taille des trois méduses réunies
+  papillon: [{ dx: -0.075, y: 0.5, echelle: 1 }], // un seul, de la taille des trois méduses réunies
 };
 // En secondes : le temps laissé aux poissons pour sortir, l'écart entre deux formes et entre deux fusions, la disparition dans le blanc.
 const PLACE = 0.6, DECALAGE = 0.35, SUITE_FUSION = 0.55, EFFACEMENT = 3, ABSENT = 1e9;

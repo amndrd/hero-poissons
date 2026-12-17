@@ -57,6 +57,7 @@ function avancer(dt) {
       goutte(qx + (Math.random() - 0.5) * 2 * e, qy + (Math.random() - 0.5) * 2 * e, 0.45 + Math.random() * 0.45, vie);
     }
   }
+  for (const acte of scene.actes) if (acte.forme.semer && (acte.phase === 'vie' || acte.phase === 'efface')) acte.forme.semer(goutte, (1 - acte.matiere.efface) * r.trainee);
   eau.avancer(dt);
   let garde = 0;
   for (const g of gouttes) {
