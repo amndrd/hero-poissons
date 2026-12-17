@@ -6,11 +6,12 @@ export const lisse = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 -
 export const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1b3c6d); k = Math.imul(k ^ (k >>> 12), 0x297a2d39); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
 
 export class Matiere {
-  constructor(forme) {
+  constructor(forme, W, H) {
     this.forme = forme; const n = forme.n;
-    for (const k of ['x', 'y', 'vx', 'vy', 'age', 'px', 'py', 'retard', 'dx', 'dy', 'vu', 'u']) this[k] = new Float32Array(n);
+    for (const k of ['x', 'y', 'vx', 'vy', 'age', 'px', 'py', 'retard', 'dx', 'dy', 'vu', 's0', 'w0', 's1', 'w1']) this[k] = new Float32Array(n);
     this.etat = new Uint8Array(n); this.hote = new Uint8Array(n);
     this.hasard = Float32Array.from({ length: n }, () => Math.random()); this.naissance = null;
+    this.somme = new Float32Array(W * H); this.sommeT = new Float32Array(W * H); this.W = W; this.H = H;
   }
   // Tout est déjà en place (changement de taille d'écran pendant que la forme est là).
   remplir() {
@@ -19,7 +20,7 @@ export class Matiere {
   }
   // La naissance : d'où vient chaque grain, et quand on commence à le voir.
   preparer(naissance, R, vu = 0) {
-    this.naissance = naissance; this.a = 0; this.etat.fill(NAIT); this.age.fill(9); this.vu.fill(vu);
+    this.naissance = naissance; this.a = 0; this.reste = 1; this.etat.fill(NAIT); this.age.fill(9); this.vu.fill(vu);
     for (let i = 0; i < this.forme.n; i++) [this.retard[i], this.dx[i], this.dy[i]] = naissance.grain(this.forme.rang[i], this.hasard[i], R);
   }
   // avance : de 0 (rien que le blanc) à 1 (la forme est là).
@@ -36,27 +37,40 @@ export class Matiere {
     }
     if (avance >= 1) { this.etat.fill(TENU); this.naissance = null; }
   }
-  // La fin : chaque grain va dans la moitié de boule de son côté. cotes : la direction de chaque moitié, vue du centre.
-  partager(cotes) {
-    const f = this.forme;
-    for (let i = 0; i < f.n; i++) {
-      const la = cotes.map(a => (f.tx[i] - f.x) * Math.cos(a) + (f.ty[i] - f.y) * Math.sin(a) + (this.hasard[i] - 0.5) * f.R * 0.5), k = la.indexOf(Math.max(...la));
-      const d = Math.sqrt(Math.random()), a = cotes.length > 1 ? (Math.random() - 0.5) * Math.PI : Math.random() * 2 * Math.PI;
-      this.hote[i] = k; this.dx[i] = d * Math.cos(a); this.dy[i] = d * Math.sin(a); // sa place dans la moitié : vers l'extérieur, et le long du corps
-      this.u[i] = Math.min(1, Math.max(0, 0.5 - this.dy[i] * 0.5 + (Math.random() - 0.5) * 0.25));
-    }
+  // La fin : la forme est coupée le long de son axe. Chaque grain garde sa place dans sa moitié, repérée le long du futur corps du poisson :
+  // s = distance derrière la tête, w = écart de côté. moities : { cote (-1, 0 ou 1), haut (1 : la tête vers le haut, -1 : vers le bas), L, l }.
+  // Renvoie où poser chaque poisson : au milieu de sa moitié.
+  partager(axe, moities) {
+    const f = this.forme, { s0, w0, s1, w1, hote, retard, hasard } = this, hx = Math.cos(axe), hy = Math.sin(axe);
+    const pose = moities.map(({ cote, haut, L, l }, k) => {
+      const la = []; let a = 0, b = 0, m = 0;
+      for (let i = 0; i < f.n; i++) {
+        const X = f.tx[i] - f.x, Y = f.ty[i] - f.y, travers = -X * hy + Y * hx; // travers : positif à droite de la coupe
+        if (cote && (travers >= 0 ? 1 : -1) !== cote) continue;
+        hote[i] = k; s0[i] = (X * hx + Y * hy) * haut; w0[i] = travers * haut; retard[i] = cote ? Math.min(1, Math.abs(travers) / f.Rmax) : hasard[i];
+        a += s0[i] * f.force[i]; b += w0[i] * f.force[i]; m += f.force[i]; la.push(i);
+      }
+      a = a / m + L / 2; b /= m;                // la tête : une demi-longueur devant le milieu de la moitié
+      for (const i of la) { s0[i] = a - s0[i]; w0[i] -= b; }
+      // Les grains glissent le long du corps sans se croiser, jusqu'à le remplir partout également.
+      la.sort((i, j) => s0[i] - s0[j]).forEach((i, n) => {
+        const u = (n + 0.5) / la.length; s1[i] = u * L * 0.96; w1[i] = Math.tanh(w0[i] / (f.Rmax * 0.3)) * l * (u < 0.3 ? 0.7 + u : 1.25 * (1 - u * 0.75));
+      });
+      return { x: f.x + hx * haut * a - hy * haut * b, y: f.y + hy * haut * a + hx * haut * b, cap: haut > 0 ? axe : axe + Math.PI };
+    });
+    this.longueur = Math.max(...s0) + 2;
+    return pose;
   }
-  // avance : de 0 (la forme est là) à 1 (tout est en boule). separe : de 0 (une boule) à 1 (deux poissons).
-  // Le but de chaque grain est attaché au corps de son poisson : il ne peut pas traîner derrière.
-  rejoindre(avance, separe, boule, corps) {
-    const f = this.forme, { x, y, vu, retard, u, hote, hasard, dx, dy } = this, { part } = this.naissance;
-    this.reste = 1 - lisse((separe - 0.75) / 0.25);
+  // avance : de 0 (la forme est là, entière) à 1 (chaque moitié est un poisson). Les grains sont attachés au corps : aucun ne peut traîner derrière.
+  devenir(avance, poissons, r) {
+    const f = this.forme, { x, y, vu, retard, hote, s0, w0, s1, w1 } = this, { coupe } = this.naissance, lignes = poissons.map(p => p.ligne(this.longueur));
+    const prise = lisse(avance / 0.2); this.reste = 1 - lisse((avance - 0.82) / 0.18);
     for (let i = 0; i < f.n; i++) {
-      const p = corps[hote[i]], c = p.squelette, k = Math.round(u[i] * (c.length / 2 - 1)) * 2, ca = Math.cos(p.cote), sa = Math.sin(p.cote), ex = dx[i] * boule.R + p.ecart, ey = dy[i] * boule.R * p.sens;
-      const bx = boule.x + ca * ex - sa * ey, by = boule.y + sa * ex + ca * ey, m = lisse(separe * 1.3 - hasard[i] * 0.3);
-      const X = bx + (c[k] + (hasard[i] - 0.5) * 0.9 - bx) * m, Y = by + (c[k + 1] + (hasard[i] * 7 % 1 - 0.5) * 0.9 - by) * m;
-      const s = 1 - lisse((avance - retard[i] * (1 - part)) / part), va = 1 - s, arc = Math.sin(Math.PI * va) * Math.sin(i) * 0.12, gx = X - f.tx[i], gy = Y - f.ty[i];
-      x[i] = f.tx[i] + gx * va - gy * arc; y[i] = f.ty[i] + gy * va + gx * arc; vu[i] = s;
+      const g = lisse((avance - retard[i] * coupe) / (0.95 - coupe)), s = s0[i] + (s1[i] - s0[i]) * g, p = poissons[hote[i]], c = lignes[hote[i]];
+      const q = Math.max(0, Math.min(c.length / 4 - 1.001, s * 2)), k = (q | 0) * 4, m = q - (q | 0), dx = c[k + 2], dy = c[k + 3], devant = Math.min(0, s);
+      const w = w0[i] + (w1[i] - w0[i]) * g + p.onde(s, r) * g;
+      const X = c[k] + (c[k + 4] - c[k]) * m - dx * devant - dy * w, Y = c[k + 1] + (c[k + 5] - c[k + 1]) * m - dy * devant + dx * w;
+      x[i] = f.tx[i] + (X - f.tx[i]) * prise; y[i] = f.ty[i] + (Y - f.ty[i]) * prise; vu[i] = 1 - g;
     }
   }
   avancer(dt) {
@@ -70,14 +84,14 @@ export class Matiere {
       px[i] = f.tx[i]; py[i] = f.ty[i]; x[i] += vx[i] * dt; y[i] += vy[i] * dt;
     }
   }
-  // Dépose les grains dans la grille de dessin. f(case, quantité, part de couleur)
-  peindre({ W, H, cx, cy, somme, sommeT }, f) {
-    const { x, y, forme, vu } = this, densite = 0.085 / (cx * cy), nait = this.naissance, eclat = nait ? nait.eclat : 0; somme.fill(0); sommeT.fill(0);
+  // Dépose les grains dans la grille. f(case, quantité, part de couleur)
+  peindre(f) {
+    const { W, H, somme, sommeT, x, y, forme, vu } = this, nait = this.naissance, eclat = nait ? nait.eclat : 0; somme.fill(0); sommeT.fill(0);
     for (let i = 0; i < forme.n; i++) {
       if (this.etat[i] === ABSENT) continue;
       let w = forme.force[i], t = forme.teinte[i];
       if (this.etat[i] === NAIT) { if (!nait.cases) { w *= nait.fonte ? this.reste : nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = nait.fonte ? t * lisse((vu[i] - 0.2) / 0.6) : Math.min(1, t + (1 - vu[i]) * eclat); } if (w < 0.005) continue; }
-      const gx = x[i] / cx - 0.5, gy = y[i] / cy - 0.5, a = Math.floor(gx), b = Math.floor(gy);
+      const gx = x[i] - 0.5, gy = y[i] - 0.5, a = Math.floor(gx), b = Math.floor(gy);
       if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) continue;
       const u = gx - a, v = gy - b, k = b * W + a;
       let q = w * (1 - u) * (1 - v); somme[k] += q; sommeT[k] += q * t;
@@ -85,8 +99,8 @@ export class Matiere {
       q = w * (1 - u) * v; somme[k + W] += q; sommeT[k + W] += q * t;
       q = w * u * v; somme[k + W + 1] += q; sommeT[k + W + 1] += q * t;
     }
-    for (let k = 0; k < somme.length; k++) if (somme[k] > 0.05 * cx * cy) {
-      let v = 1 - Math.exp(-somme[k] * densite), c = sommeT[k] / somme[k];
+    for (let k = 0; k < somme.length; k++) if (somme[k] > 0.05) {
+      let v = 1 - Math.exp(-somme[k] * 0.085), c = sommeT[k] / somme[k];
       if (nait && nait.cases) {                // la case s'allume à son tour : son chiffre, puis son carré
         const s = lisse((this.a * 1.32 - hasardCase(k)) / 0.32);
         if (s < 0.02) continue;

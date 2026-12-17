@@ -4,12 +4,11 @@
 // poissons : les grains partent du corps des poissons qui fusionnent. cases : la page s'allume case par case au lieu de suivre les grains. eclat : couleur vive à l'arrivée.
 const cloche = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // hasard resserré autour de 0, entre -1 et 1
 
-// La fin. La forme se ramasse en boule, les filaments d'abord, et prend la couleur des poissons. La boule se pince en deux moitiés
-// côte à côte ; chacune s'allonge en poisson, et les deux partent en sens opposés.
-// boule : moment où tout est dans la boule. scission : début et fin de la séparation. depart : moment où ils se mettent à nager (en part de la durée).
-// lancee : secondes pour retrouver leur vitesse. ecart : distance de chaque poisson au centre, au début et à la fin de la séparation, en cases.
-export const FONTE = { duree: 1.75, part: 0.55, boule: 0.6, scission: [0.5, 0.95], depart: 0.8, lancee: 0.9, ecart: [0.75, 2.1], fonte: true,
-  grain: (rang, h) => [(1 - rang) * 0.7 + h * 0.3, 0, 0] };
+// La fin. La forme est coupée en deux dans sa hauteur : chaque moitié EST un poisson. Elle s'affine en glissant le long de la coupe,
+// l'une vers le haut, l'autre vers le bas, prend la couleur des poissons et continue son chemin. Rien ne se regroupe avant.
+// duree : temps pour qu'une moitié devienne un poisson. lancee : temps pour retrouver sa vitesse. En secondes.
+// coupe : retard des grains les plus loin de la coupe, en part de la durée. jour : écart ouvert entre les moitiés, en cases.
+export const FONTE = { duree: 1.5, lancee: 2, coupe: 0.28, jour: 0.6, fonte: true, grain: () => [0, 0, 0] };
 
 export const NAISSANCES = {
   // Deux poissons se rencontrent nez à nez, se fondent l'un dans l'autre, et la méduse s'ouvre.

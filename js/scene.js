@@ -29,7 +29,7 @@ class Acte {
   creer() {
     const { W, H, r } = this.scene, p = this.place;
     this.forme = new Meduse(W, H, r, p.echelle, r.place + (this.scene.seule ? 0 : p.dx), this.scene.seule ? 0.5 : p.y);
-    this.matiere = new Matiere(this.forme);
+    this.matiere = new Matiere(this.forme, W, H);
   }
   // Le temps qu'il faut aux poissons pour se rejoindre.
   get trajet() { const f = this.forme; return Math.max(...this.groupe.map(p => Math.hypot(p.x - f.x, p.y - f.y))) / 58 + 0.3; }
@@ -48,41 +48,47 @@ class Acte {
       this.matiere.preparer(this.naissance, f.Rmax);
       if (this.naissance.poissons) for (const p of this.groupe) { p.cible = null; p.fige = true; p.eclat = 1; }
     } else if (phase === 'retour') {
-      // Ses poissons l'attendent en son milieu, flanc contre flanc et tête-bêche, invisibles et immobiles.
-      this.caps = []; const issues = this.groupe.map(p => { const i = this.issue(p.visiteur); this.caps.push(i[0]); return i; }), [a, b] = this.caps;
-      const axe = b === undefined ? a : Math.atan2(Math.sin(a) - Math.sin(b), Math.cos(a) - Math.cos(b));
-      // Chacun est du côté vers lequel il va tourner : ils s'écartent au lieu de se croiser.
-      const sens = Math.sin(a - axe) < 0 ? -1 : 1;
-      this.boule = { x: f.x, y: f.y, R: 2.5 * Math.sqrt(this.groupe.reduce((n, p) => n + p.gabarit, 0) / 2) * Math.sqrt(this.scene.r.taille) };
-      this.corps = this.groupe.map((p, k) => {
-        const cap = axe + k * Math.PI, [sortie, devant] = issues[k]; p.poser(f.x, f.y, cap);
-        p.essor = Math.min(34, devant); p.capEssor = sortie; p.attend = true; p.masse = 0; p.elan = 0;
+      // Coupée en deux dans sa hauteur : chaque poisson est une moitié, l'un tourné vers le haut, l'autre vers le bas.
+      const { groupe } = this, { taille } = this.scene.r, { axe, cote, issues } = this.issues();
+      this.matiere.preparer(FONTE, f.Rmax, 1);
+      const pose = this.matiere.partager(axe, groupe.map((p, k) => ({ cote: groupe.length > 1 ? (k ? -cote : cote) : 0, haut: issues[k].haut, L: 7 * p.gabarit * taille, l: 0.6 * p.gabarit * taille })));
+      this.jour = 0;
+      groupe.forEach((p, k) => {
+        const { x, y, cap } = pose[k], { sortie, devant } = issues[k]; p.poser(x, y, cap);
+        p.essor = Math.min(38, devant); p.capCoupe = cap; p.capEssor = sortie; p.masse = p.elan = 0;
+        p.cote = [-Math.sin(axe), Math.cos(axe)].map(v => v * (groupe.length > 1 ? (k ? -cote : cote) : 0));
         // Un visiteur repart d'où il vient. Les autres ne sortent du cadre que si le bord est proche, et y reviennent.
         if (p.visiteur || devant < 32) { p.sortie = { cap: sortie, attente: 0 }; p.dehors = 0.2 + Math.random(); }
-        return { p, cote: cap + sens * Math.PI / 2, sens: -sens, ecart: 0, squelette: null };
       });
-      this.matiere.preparer(FONTE, f.Rmax, 1); this.matiere.partager(this.corps.map(c => c.cote));
     } else if (phase === 'fini') for (const p of this.groupe) { p.acte = null; p.pris = false; p.masse = 1; }
   }
-  // Une direction dégagée pour sortir : de la place devant lui, sans autre forme, et pas celle d'un poisson déjà parti.
-  issue(visiteur) {
-    const { W, H, zones } = this.scene, f = this.forme; let mieux = 1e9, choix;
-    for (let k = 0; k < 32; k++) {
-      const a = (k + Math.random()) / 32 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-      const devant = Math.min(c > 0 ? (W - f.x) / c : f.x / -c, s > 0 ? (H - f.y) / s : f.y / -s);
-      let cout = Math.random() * 1.2 + (visiteur ? devant : Math.max(0, 42 - devant)) * 0.14;
-      for (const d of [10, 18, 26, 34]) for (const z of zones) if (z.acte !== this) cout += Math.max(0, z.rayon - Math.hypot(f.x + c * d - z.x, f.y + s * d - z.y)) * 0.2;
-      for (const b of this.caps) cout += Math.max(0, 2.5 - Math.acos(Math.cos(a - b))) * 5; // l'un d'un côté, l'autre de l'autre
-      if (cout < mieux) { mieux = cout; choix = [a, devant]; }
+  // Par où partent les moitiés : celle de droite vers le haut et celle de gauche vers le bas, ou l'inverse, selon la place. Chacune s'écarte de la coupe.
+  issues() {
+    const f = this.forme, deux = this.groupe.length > 1; let mieux = 1e9, choix;
+    for (let k = 0; k < 40; k++) {
+      const cote = k % 2 ? 1 : -1, axe = f.penche - Math.PI / 2 - cote * 0.1; let cout = 0;
+      const issues = this.groupe.map((p, n) => {
+        const haut = deux ? (n ? -1 : 1) : (k & 2 ? 1 : -1), sortie = axe + (haut > 0 ? 0 : Math.PI) + cote * (0.3 + Math.random() * 0.95), [prix, devant] = this.prix(sortie, p.visiteur);
+        cout += prix; return { haut, sortie, devant };
+      });
+      if (cout < mieux) { mieux = cout; choix = { axe, cote, issues }; }
     }
     return choix;
+  }
+  // Ce que coûte une direction : de la place devant, et pas d'autre forme sur le chemin. Un visiteur préfère le bord le plus proche.
+  prix(a, visiteur) {
+    const { W, H, zones } = this.scene, f = this.forme, c = Math.cos(a), s = Math.sin(a);
+    const devant = Math.min(c > 0 ? (W - f.x) / c : f.x / -c, s > 0 ? (H - f.y) / s : f.y / -s);
+    let cout = Math.random() * 1.2 + (visiteur ? devant : Math.max(0, 42 - devant)) * 0.14;
+    for (const d of [10, 18, 26, 34]) for (const z of zones) if (z.acte !== this) cout += Math.max(0, z.rayon - Math.hypot(f.x + c * d - z.x, f.y + s * d - z.y)) * 0.2;
+    return [cout, devant];
   }
   // Interrompue : elle rend ses poissons ; ceux qu'on ne voyait pas reviennent par un bord.
   liberer() {
     this.groupe = this.groupe.filter(p => !p.visiteur);
     for (const p of this.groupe) {
       if (p.cache || p.fige) this.scene.rentrer(p);
-      if (p.attend) { p.attend = false; p.elan = 0.6; }
+      p.elan = Math.max(p.elan, 0.6);
       p.cible = p.sortie = p.acte = null; p.pris = false; p.masse = 1;
     }
   }
@@ -110,16 +116,13 @@ class Acte {
     if (this.phase === 'vie') {
       if (r.scene === 'poissons' || (r.scene === 'boucle' && this.t > r.dureeForme)) { this.vers('retour'); return; }
     } else if (this.phase === 'retour') {
-      const { duree, boule, scission, depart, lancee, ecart } = FONTE, a = Math.min(1, this.t / duree), b = this.t - duree * depart, o = this.boule;
-      const separe = Math.min(1, Math.max(0, (a - scission[0]) / (scission[1] - scission[0]))), seul = this.corps.length < 2; f.voulu = 1 - 0.65 * lisse(a / boule);
-      for (const c of this.corps) {
-        const { p } = c; p.masse = lisse((separe - 0.25) / 0.6); c.ecart = seul ? 0 : ecart[0] * lisse(a / boule) + (ecart[1] - ecart[0]) * lisse(separe);
-        if (b < 0) p.centrer(o.x + Math.cos(c.cote) * c.ecart, o.y + Math.sin(c.cote) * c.ecart, r);
-        else { p.attend = false; if (p.essor > 0) p.elan = 0.05 + 1 * lisse(b / lancee); }
-        c.squelette = p.squelette(r);
+      const { duree, lancee, jour } = FONTE, a = Math.min(1, this.t / duree), avant = this.jour; this.jour = jour * lisse(a / 0.5);
+      for (const p of this.groupe) {
+        p.glisser(p.cote[0] * (this.jour - avant), p.cote[1] * (this.jour - avant));
+        p.masse = lisse((a - 0.5) / 0.38); if (p.essor > 0) p.elan = 0.03 + 1.02 * lisse(this.t / lancee) ** 1.5;
       }
-      if (a < 1) this.matiere.rejoindre(Math.min(1, a / boule), separe, o, this.corps);
-      if (a >= 1 && b >= lancee) this.vers('fini');
+      if (a < 1) this.matiere.devenir(a, this.groupe, r);
+      if (this.t >= lancee) this.vers('fini');
       return;
     }
     this.matiere.avancer(dt);
