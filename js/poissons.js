@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.masse = 1; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
+    this.masse = 1; this.ronde = null; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }
@@ -30,8 +30,8 @@ export class Poisson {
   longueur(r) { return 7 * this.gabarit * r.taille * (0.15 + 0.85 * this.masse); }
   largeur(r) { return 0.62 * this.gabarit * r.taille * this.masse; }
 
-  avancer(dt, W, H, autres, ronde) {
-    if (ronde) return this.tourner(dt, ronde);
+  avancer(dt, W, H, autres, zones) {
+    if (this.ronde) return this.tourner(dt, this.ronde);
     // Il change de direction d'un coup sec, tous les 12 à 45 carrés.
     if (this.reste <= 0) {
       this.but = this.cap + (Math.random() < 0.5 ? -1 : 1) * alea(0.25, Math.random() < 0.35 ? 2.3 : 1.0);
@@ -44,9 +44,14 @@ export class Poisson {
       if (Math.abs(ecart(versCentre, this.but)) > 1.2) this.but = versCentre + alea(-0.9, 0.9);
     }
     for (const o of autres) {
-      if (o === this) continue;
+      if (o === this || o.cache) continue;
       const dx = this.x - o.x, dy = this.y - o.y;
       if (dx * dx + dy * dy < 9) this.but += ecart(Math.atan2(dy, dx), this.but) * dt * 6;
+    }
+    // Il contourne les formes par le côté, sans s'arrêter.
+    for (const z of zones) {
+      const dx = this.x - z.x, dy = this.y - z.y, d = Math.hypot(dx, dy);
+      if (d < z.rayon) this.but += ecart(Math.atan2(dy, dx), this.but) * Math.min(1, dt * 22 * (1.15 - d / z.rayon));
     }
     return this.nager(dt);
   }
@@ -54,7 +59,7 @@ export class Poisson {
   tourner(dt, { x, y, rayon, sens, allure }) {
     const dx = this.x - x, dy = (this.y - y) * 0.9, d = Math.hypot(dx, dy), ro = rayon * (0.65 + 0.35 * this.gabarit) * (1 + 0.12 * Math.sin(this.phase * 0.12));
     const loin = Math.max(-1, Math.min(1, (d - ro) / (ro * 0.6)));
-    this.but = Math.atan2(dy, dx) + sens * (Math.PI / 2 + loin * 1.2); this.elan += (allure - this.elan) * dt * 4;
+    this.but = Math.atan2(dy, dx) + sens * (Math.PI / 2 + loin * 1.2); this.elan += (Math.min(allure, ro * 0.17) - this.elan) * dt * 4; // petit cercle, nage plus lente
     if (Math.random() < dt * 2) this.eclat = alea(0.5, 1);
     return this.nager(dt);
   }

@@ -4,24 +4,26 @@ const TAU = Math.PI * 2, OR = 2.399963;
 const lisse = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const SERRE = 0.3; // part du battement où l'ombrelle se contracte ; le reste, elle se détend
 
-export const PERIODE = 2.1;
 const contraction = p => { p -= Math.floor(p); return p < SERRE ? lisse(p / SERRE) : 1 - lisse((p - SERRE) / (1 - SERRE)); };
 
 export class Meduse {
-  constructor(W, H, r) {
-    this.R = Math.min(H * 0.225, W * 0.3) * r.tailleForme;
+  constructor(W, H, r, echelle, place, hauteur) {
+    this.R = Math.max(3.5, Math.min(H * 0.225, W * 0.42) * r.tailleForme * echelle);
     const R = this.R;
-    this.ancreX = W * r.place; this.ancreY = H * 0.5 - R * 0.62;
+    const marge = R * 1.35 + 1;
+    this.ancreX = Math.min(W - marge, Math.max(marge, W * place)); this.ancreY = H * hauteur - R * 0.62;
+    this.periode = 1.6 + 0.5 * Math.min(1, R / 12); // les petites battent plus vite
     this.x = this.ancreX; this.y = this.ancreY; this.vx = 0; this.vy = 0;
-    this.t = Math.random() * 10; this.phase = 0.4; this.penche = 0; this.lacet = 0;
-    this.derive = W * 0.035;
+    this.t = Math.random() * 10; this.phase = Math.random(); this.penche = 0; this.lacet = 0;
+    this.derive = Math.min(W * 0.035, R * 0.5);
+    const cotes = R > 9 ? 8 : 5, bras = R > 9 ? 4 : 3, fils = Math.max(5, Math.min(11, Math.round(R * 0.85)));
 
     // Les grains : famille, deux coordonnées sur le corps, poids, couleur, rang (0 au sommet, 1 au bout des filaments).
     const g = [];
     const nCloche = Math.round(15 * R * R);
     for (let i = 0; i < nCloche; i++) {
       const s = Math.acos(1 - (i + 0.5) / nCloche * (1 - Math.cos(1.72))) / 1.72, a = (i * OR) % TAU;
-      const cote = Math.pow(Math.abs(Math.cos(a * 8)), 5) * lisse(s * 1.5 - 0.35);
+      const cote = Math.pow(Math.abs(Math.cos(a * cotes)), 5) * lisse(s * 1.5 - 0.35);
       g.push([0, s, a, (0.3 + 0.75 * cote) * (0.55 + 0.45 * lisse(s * 2.2)), 0.06, 0.4 * s]);
     }
     const nBord = Math.round(34 * R);
@@ -37,8 +39,8 @@ export class Meduse {
       sorte, angle, recul, epaisseur, longueur, n: 15, pas: longueur / 14, graine: Math.random() * TAU,
       x: new Float32Array(15), y: new Float32Array(15), ox: new Float32Array(15), oy: new Float32Array(15),
     });
-    for (let k = 0; k < 4; k++) chaine(2, k * TAU / 4 + 0.25, 0.2, R * (1.75 + 0.25 * (k % 2)), R * 0.15);
-    for (let k = 0; k < 11; k++) chaine(3, (k + 0.5) * TAU / 11, 0.97, R * (1.5 + 0.85 * ((k * 0.618) % 1)), 0);
+    for (let k = 0; k < bras; k++) chaine(2, k * TAU / bras + 0.25, 0.22, R * (1.75 + 0.25 * (k % 2)), R * 0.14);
+    for (let k = 0; k < fils; k++) chaine(3, (k + 0.5) * TAU / fils, 0.97, R * (1.5 + 0.85 * ((k * 0.618) % 1)), 0);
     this.chaines.forEach((c, k) => {
       const n = Math.round(c.sorte === 2 ? 22 * R : 6.5 * R);
       for (let i = 0; i < n; i++) {
@@ -48,7 +50,8 @@ export class Meduse {
       }
     });
     const n = this.n = g.length, col = k => Float32Array.from(g, q => q[k]);
-    this.sorte = Uint8Array.from(g, q => q[0]); this.a = col(1); this.b = col(2); this.poids = col(3); this.couleur = col(4); this.rang = col(5);
+    this.sorte = Uint8Array.from(g, q => q[0]); this.a = col(1); this.b = col(2); this.poids = col(3).map(v => v * (0.6 + 0.4 * Math.min(1, R / 12))); // plus légère quand elle est petite
+    this.couleur = col(4); this.rang = col(5);
     this.lien = Uint8Array.from(g, q => q[6] ?? 0);
     this.tx = new Float32Array(n); this.ty = new Float32Array(n);
     this.teinte = new Float32Array(n); this.force = new Float32Array(n);
@@ -82,11 +85,11 @@ export class Meduse {
 
   avancer(dt, eau) {
     const avant = contraction(this.phase);
-    this.t += dt; this.phase += dt / PERIODE; this.lacet += dt * 0.22;
+    this.t += dt; this.phase += dt / this.periode; this.lacet += dt * 0.22;
     // Chaque contraction la propulse, puis elle redescend doucement.
     const pousse = Math.max(0, contraction(this.phase) - avant) / dt, R = this.R, k = R * 0.75;
     this.vx += (Math.sin(this.penche) * pousse * k + (this.ancreX + Math.sin(this.t * 0.33) * this.derive - this.x) * 0.5 - this.vx * 1.3) * dt;
-    this.vy += (-Math.cos(this.penche) * pousse * k + k / PERIODE + (this.ancreY - this.y) * 0.5 - this.vy * 1.3) * dt;
+    this.vy += (-Math.cos(this.penche) * pousse * k + k / this.periode + (this.ancreY - this.y) * 0.5 - this.vy * 1.3) * dt;
     this.x += this.vx * dt; this.y += this.vy * dt;
     this.penche += (0.17 * Math.sin(this.t * 0.47) + this.vx * 0.02 - this.penche) * dt * 1.2;
     if (pousse > 0) eau.pousser(this.x, this.y + R * 0.35, -Math.sin(this.penche) * pousse * R * 1.2, pousse * R * 1.2, R * 0.8, 0.1);
@@ -129,7 +132,7 @@ export class Meduse {
   }
   // Trois endroits à encadrer quand les mesures sont affichées.
   reperes() {
-    const bras = this.chaines[1], fil = this.chaines[8];
+    const bras = this.chaines[1], fil = this.chaines[this.chaines.length - 2];
     this.cloche(0.45, 0.4 - this.lacet);
     return [[this.sx, this.sy, 3, 2], [bras.x[8], bras.y[8], 2, 3], [fil.x[13], fil.y[13], 1, 1]];
   }

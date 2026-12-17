@@ -14,8 +14,9 @@ export const DEFAUTS = {
   scene: 'boucle',  // boucle | poissons | forme
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 13,   // secondes de vie de la forme
-  tailleForme: 1,
-  place: 0.5,       // 0 = à gauche, 1 = à droite
+  nombre: 2,        // méduses en même temps (une seule sur un écran étroit)
+  tailleForme: 0.55,
+  place: 0.75,      // 0 = à gauche, 1 = à droite
 };
 
 // Du blanc au noir : la couleur d'une case selon la quantité de matière (0 à 1).
@@ -43,13 +44,14 @@ const CHAMPS = [
   ['courant', 'Courant', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['halo', 'Halo', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['memoire', 'Chiffres laissés', 0.2, 4, 0.1, v => '× ' + v.toFixed(1)],
-  ['tailleForme', 'Taille de la méduse', 0.5, 1.4, 0.05, v => '× ' + v.toFixed(2)],
-  ['place', 'Place de la méduse', 0.15, 0.85, 0.01, v => Math.round(v * 100) + ' %'],
-  ['dureeForme', 'Durée de la méduse', 4, 40, 1, v => v + ' s'],
-  ['dureePoissons', 'Durée des poissons', 2, 40, 1, v => v + ' s'],
+  ['nombre', 'Méduses', 1, 3, 1, v => v],
+  ['tailleForme', 'Taille des méduses', 0.4, 1.4, 0.05, v => '× ' + v.toFixed(2)],
+  ['place', 'Place des méduses', 0.15, 0.85, 0.01, v => Math.round(v * 100) + ' %'],
+  ['dureeForme', 'Durée des méduses', 4, 40, 1, v => v + ' s'],
+  ['dureePoissons', 'Pause entre deux', 2, 40, 1, v => v + ' s'],
 ];
 const CHOIX = [
-  ['scene', 'Scène', [['boucle', 'Poissons puis méduse'], ['poissons', 'Poissons seuls'], ['forme', 'Méduse seule']]],
+  ['scene', 'Scène', [['boucle', 'Poissons et méduses'], ['poissons', 'Poissons seuls'], ['forme', 'Méduses en continu']]],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
   ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
 ];
