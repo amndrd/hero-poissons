@@ -1,4 +1,5 @@
 import { NAISSANCES } from './naissances.js';
+import { RENDUS } from './rendus.js';
 
 // Tous les réglages de l'animation. Pour les poissons, 1 = la valeur mesurée dans fluid-animation.mp4.
 export const DEFAUTS = {
@@ -10,8 +11,8 @@ export const DEFAUTS = {
   trainee: 1,       // longueur de la traînée
   courant: 1,       // force de l'eau déplacée par les poissons
   halo: 1,          // ombre douce autour des poissons
-  style: 'sillage', // sans | carres | sillage | seuls
-  signes: 'chiffres', // chiffres | binaire | code
+  rendu: 'actuel',  // la façon de dessiner une case (voir rendus.js)
+  signes: 'chiffres', // chiffres | binaire | code | densite
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
   scene: 'boucle',  // boucle | poissons | forme
@@ -57,18 +58,23 @@ const CHAMPS = [
 const CHOIX = [
   ['scene', 'Scène', [['boucle', 'Poissons et méduses'], ['poissons', 'Poissons seuls'], ['forme', 'Méduses en continu']]],
   ['apparition', 'Apparition', [['melange', 'Mélange : fusion et blanc'], ...Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])]],
-  ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
-  ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
+  ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Vrai code'], ['densite', 'Signes selon la densité']]],
 ];
 const CLE = 'hero-poissons';
 
 export function chargerReglages() {
   try {
-    const { naissance, plongees, ...r } = JSON.parse(localStorage.getItem(CLE) || '{}'); // naissance et plongees : anciens réglages
+    const { naissance, plongees, style, ...r } = JSON.parse(localStorage.getItem(CLE) || '{}'); // naissance, plongees et style : anciens réglages
     if (r.version !== DEFAUTS.version) delete r.apparition;
-    return { ...DEFAUTS, ...r, version: DEFAUTS.version };
+    return lien({ ...DEFAUTS, ...r, version: DEFAUTS.version });
   }
-  catch { return { ...DEFAUTS }; }
+  catch { return lien({ ...DEFAUTS }); }
+}
+
+// Un rendu peut être choisi dans l'adresse : ?rendu=code
+function lien(r) {
+  const choix = new URLSearchParams(location.search).get('rendu');
+  return RENDUS[choix] ? { ...r, rendu: choix, signes: RENDUS[choix].signes } : r;
 }
 
 export function monterPanneau(r, surChangement) {
@@ -109,16 +115,31 @@ export function monterPanneau(r, surChangement) {
   raz.addEventListener('click', () => { Object.assign(r, DEFAUTS); maj.forEach(f => f()); sauver(); surChangement('carre'); });
   copier.addEventListener('click', async () => {
     let ok = true;
-    try { await navigator.clipboard.writeText(JSON.stringify(r)); } catch { ok = false; }
+    try { await navigator.clipboard.writeText(JSON.stringify({ ...r, pause: undefined })); } catch { ok = false; }
     copier.textContent = ok ? 'Copié' : 'Copie refusée';
     setTimeout(() => { copier.textContent = 'Copier'; }, 1400);
   });
   boutons.append(raz, copier); form.append(boutons);
 
+  // La barre des rendus, en bas : un clic ou une touche, de 0 à 6, sur la même image. Espace : pause.
+  const barre = document.getElementById('rendus'), choisir = cle => { r.rendu = cle; r.signes = RENDUS[cle].signes; maj.forEach(f => f()); sauver(); history.replaceState(null, '', location.pathname); surChangement('rendu'); };
+  const pause = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Pause' });
+  const geler = () => { r.pause = !r.pause; pause.textContent = r.pause ? 'Reprendre' : 'Pause'; pause.setAttribute('aria-pressed', String(r.pause)); };
+  r.pause = false; pause.addEventListener('click', geler);
+  Object.entries(RENDUS).forEach(([cle, { nom }], k) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: k ? `${'ABCDEF'[k - 1]}. ${nom}` : nom });
+    b.addEventListener('click', () => choisir(cle)); maj.push(() => b.setAttribute('aria-pressed', String(r.rendu === cle))); barre.append(b);
+  });
+  barre.append(pause); maj.forEach(f => f());
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); geler(); }
+    const cle = Object.keys(RENDUS)[e.key === ' ' ? -1 : Number(e.key)]; if (cle) choisir(cle);
+  });
   const basculer = () => { form.hidden = !form.hidden; bouton.setAttribute('aria-expanded', String(!form.hidden)); };
   bouton.addEventListener('click', basculer);
   addEventListener('keydown', e => {
-    if (e.key === 'h' && !e.metaKey && !e.ctrlKey) { form.hidden = true; bouton.hidden = !bouton.hidden; bouton.setAttribute('aria-expanded', 'false'); }
+    if (e.key === 'h' && !e.metaKey && !e.ctrlKey) { form.hidden = true; barre.hidden = bouton.hidden = !bouton.hidden; bouton.setAttribute('aria-expanded', 'false'); }
   });
-  function sauver() { try { localStorage.setItem(CLE, JSON.stringify(r)); } catch {} }
+  function sauver() { try { localStorage.setItem(CLE, JSON.stringify({ ...r, pause: undefined })); } catch {} }
 }

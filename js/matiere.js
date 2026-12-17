@@ -6,12 +6,11 @@ export const lisse = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 -
 export const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1b3c6d); k = Math.imul(k ^ (k >>> 12), 0x297a2d39); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
 
 export class Matiere {
-  constructor(forme, W, H) {
+  constructor(forme) {
     this.forme = forme; const n = forme.n;
     for (const k of ['x', 'y', 'vx', 'vy', 'age', 'px', 'py', 'retard', 'dx', 'dy', 'vu', 'u']) this[k] = new Float32Array(n);
     this.etat = new Uint8Array(n); this.hote = new Uint8Array(n);
     this.hasard = Float32Array.from({ length: n }, () => Math.random()); this.naissance = null;
-    this.somme = new Float32Array(W * H); this.sommeT = new Float32Array(W * H); this.W = W; this.H = H;
   }
   // Tout est déjà en place (changement de taille d'écran pendant que la forme est là).
   remplir() {
@@ -71,14 +70,14 @@ export class Matiere {
       px[i] = f.tx[i]; py[i] = f.ty[i]; x[i] += vx[i] * dt; y[i] += vy[i] * dt;
     }
   }
-  // Dépose les grains dans la grille. f(case, quantité, part de couleur)
-  peindre(f) {
-    const { W, H, somme, sommeT, x, y, forme, vu } = this, nait = this.naissance, eclat = nait ? nait.eclat : 0; somme.fill(0); sommeT.fill(0);
+  // Dépose les grains dans la grille de dessin. f(case, quantité, part de couleur)
+  peindre({ W, H, cx, cy, somme, sommeT }, f) {
+    const { x, y, forme, vu } = this, densite = 0.085 / (cx * cy), nait = this.naissance, eclat = nait ? nait.eclat : 0; somme.fill(0); sommeT.fill(0);
     for (let i = 0; i < forme.n; i++) {
       if (this.etat[i] === ABSENT) continue;
       let w = forme.force[i], t = forme.teinte[i];
       if (this.etat[i] === NAIT) { if (!nait.cases) { w *= nait.fonte ? this.reste : nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = nait.fonte ? t * lisse((vu[i] - 0.2) / 0.6) : Math.min(1, t + (1 - vu[i]) * eclat); } if (w < 0.005) continue; }
-      const gx = x[i] - 0.5, gy = y[i] - 0.5, a = Math.floor(gx), b = Math.floor(gy);
+      const gx = x[i] / cx - 0.5, gy = y[i] / cy - 0.5, a = Math.floor(gx), b = Math.floor(gy);
       if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) continue;
       const u = gx - a, v = gy - b, k = b * W + a;
       let q = w * (1 - u) * (1 - v); somme[k] += q; sommeT[k] += q * t;
@@ -86,8 +85,8 @@ export class Matiere {
       q = w * (1 - u) * v; somme[k + W] += q; sommeT[k + W] += q * t;
       q = w * u * v; somme[k + W + 1] += q; sommeT[k + W + 1] += q * t;
     }
-    for (let k = 0; k < somme.length; k++) if (somme[k] > 0.05) {
-      let v = 1 - Math.exp(-somme[k] * 0.085), c = sommeT[k] / somme[k];
+    for (let k = 0; k < somme.length; k++) if (somme[k] > 0.05 * cx * cy) {
+      let v = 1 - Math.exp(-somme[k] * densite), c = sommeT[k] / somme[k];
       if (nait && nait.cases) {                // la case s'allume à son tour : son chiffre, puis son carré
         const s = lisse((this.a * 1.32 - hasardCase(k)) / 0.32);
         if (s < 0.02) continue;

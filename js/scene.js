@@ -29,7 +29,7 @@ class Acte {
   creer() {
     const { W, H, r } = this.scene, p = this.place;
     this.forme = new Meduse(W, H, r, p.echelle, r.place + (this.scene.seule ? 0 : p.dx), this.scene.seule ? 0.5 : p.y);
-    this.matiere = new Matiere(this.forme, W, H);
+    this.matiere = new Matiere(this.forme);
   }
   // Le temps qu'il faut aux poissons pour se rejoindre.
   get trajet() { const f = this.forme; return Math.max(...this.groupe.map(p => Math.hypot(p.x - f.x, p.y - f.y))) / 58 + 0.3; }
