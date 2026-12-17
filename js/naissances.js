@@ -9,7 +9,7 @@ export const NAISSANCES = {
   fusion: { nom: 'Deux poissons fusionnent', duree: 2.3, part: 0.5, taille: 0.4, eclat: 0.35, poissons: true,
     grain: (rang, h) => [rang * 0.75 + h * 0.25, 0, 0] },
   // Un nuage de chiffres très pâles, au fond du blanc, se resserre et devient net en remontant.
-  surface: { nom: 'Elle remonte du blanc', duree: 3.4, part: 0.72, taille: 0.6, eclat: 0.25,
+  surface: { nom: 'Elle remonte du blanc', duree: 3, part: 0.72, taille: 0.6, eclat: 0.25,
     grain: (rang, h, R) => [h * 0.6 + rang * 0.4, cloche() * R * 2.6, cloche() * R * 2.2 + R * 1.5] },
   // Les chiffres cachés sous la page s'allument un par un, de plus en plus serrés.
   chiffres: { nom: "Les chiffres s'allument", duree: 3.2, part: 0.3, cases: true, eclat: 0.9,

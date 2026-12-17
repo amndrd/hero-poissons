@@ -5,7 +5,7 @@ import { Meduse } from './meduse.js';
 import { Matiere, lisse } from './matiere.js';
 import { NAISSANCES } from './naissances.js';
 
-const PLACE = 0.9, DECALAGE = 1.8, ECLAT = 1.7; // temps laissé aux poissons pour sortir, entre deux formes, durée du départ
+const PLACE = 0.6, DECALAGE = 0.35, ECLAT = 1.7; // temps laissé aux poissons pour sortir, léger écart entre deux formes, durée du départ
 export const etroit = W => W < 50; // téléphone : une seule forme
 // Le nombre de poissons qui restent en liberté pendant que les formes sont là.
 const libres = (W, n) => (etroit(W) || n < 6 ? 2 : Math.max(3, Math.round(n * 0.35)));
@@ -28,12 +28,14 @@ class Acte {
     this.forme = new Meduse(W, H, r, p.echelle, r.place + (this.scene.seule ? 0 : p.dx), this.scene.seule ? 0.5 : p.y);
     this.matiere = new Matiere(this.forme, W, H);
   }
+  // Le temps qu'il faut aux poissons pour se rejoindre.
+  get trajet() { const f = this.forme; return Math.max(...this.groupe.map(p => Math.hypot(p.x - f.x, p.y - f.y))) / 58 + 0.3; }
   vers(phase) {
     this.phase = phase; this.t = 0;
     const f = this.forme;
     if (phase === 'rencontre') {
       // Le plus loin donne le temps du trajet ; l'autre s'y accorde.
-      this.temps = Math.max(...this.groupe.map(p => Math.hypot(p.x - f.x, p.y - f.y))) / 58 + 0.3;
+      this.temps = this.trajet;
       for (const p of this.groupe) {
         const cote = Math.sign(Math.sin(p.cap - Math.atan2(f.y - p.y, f.x - p.x))) || 1;
         p.cible = { x: f.x, y: f.y, temps: this.temps, cote }; p.versFond = 0;
@@ -134,11 +136,16 @@ export class Scene {
     // Les poissons en trop s'ajoutent aux autres groupes, trois au plus.
     for (const taille of [2, 3]) for (const p of choix) if (p.sorte !== 'fusion' && p.groupe < taille && besoin() < reste) p.groupe++;
     this.seule = choix.length === 1;
+    let contact = 0;
     // Les fusions d'abord : elles choisissent leurs deux poissons parmi ceux qu'on voit.
     choix.sort((a, b) => (b.sorte === 'fusion') - (a.sorte === 'fusion')).forEach((place, k) => {
       const groupe = place.sorte === 'fusion' ? this.paire(poissons, place) : this.ecarter(poissons, place.groupe, k);
-      if (groupe.length) this.actes.push(new Acte(this, place, groupe, k * DECALAGE + (place.sorte === 'fusion' ? 0.1 : PLACE)));
+      if (!groupe.length) return;
+      const acte = new Acte(this, place, groupe, k * DECALAGE + (place.sorte === 'fusion' ? 0.1 : PLACE)); this.actes.push(acte);
+      if (place.sorte === 'fusion') contact = Math.max(contact, acte.trajet + 0.1);
     });
+    // Les formes qui remontent du blanc commencent un peu avant le contact des poissons : elles arrivent presque ensemble.
+    this.actes.filter(a => !a.naissance.poissons).forEach((a, k) => { if (contact) a.t = -Math.max(PLACE, contact - 0.55 + k * DECALAGE); });
   }
   // Les deux poissons les mieux placés pour se rencontrer : à la même distance, de part et d'autre.
   paire(poissons, place) {
@@ -158,7 +165,7 @@ export class Scene {
     return poissons.filter(p => !p.pris).map(p => [p, this.porte(p), p.cache || p.versFond ? -100 : 0])
       .sort((a, b) => a[1].cout + a[2] - b[1].cout - b[2]).slice(0, n).map(([p, porte, cache], i) => {
         if (cache) p.sous = 1e9; // il est déjà sous la page : il y reste
-        else if (porte.cout < 22 && Math.random() < 0.6) p.sortie = { cap: porte.cap, attente: (k * 2 + i) * 0.28 };
+        else if (porte.cout < 22 && Math.random() < 0.6) p.sortie = { cap: porte.cap, attente: (k + i) * 0.2 };
         else p.plonger(1e9);
         return p;
       });
