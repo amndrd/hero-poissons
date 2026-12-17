@@ -23,6 +23,13 @@ export const DEFAUTS = {
   place: 0.82,      // 0 = à gauche, 1 = à droite
 };
 
+// Les versions enregistrées. Les choisir dans le panneau remet tous leurs réglages d'un coup.
+export const VERSIONS = [
+  ['1', 'Version 1 : la base', { ...DEFAUTS }],
+  // enregistrée le 17 décembre 2026, pour retravailler le design plus tard
+  ['2', 'Version 2', { poissons: 8, vitesse: 0.95, taille: 1.2, carre: 8, trainee: 1.4, courant: 1, halo: 1.5, style: 'sans', signes: 'chiffres', memoire: 0.4, reperes: false, scene: 'meduse', apparition: 'fusion', dureePoissons: 7, dureeForme: 8, nombre: 3, tailleForme: 0.55, place: 0.77 }],
+];
+
 // Du blanc au noir : la couleur d'une case selon la quantité de matière (0 à 1).
 export const COULEURS = [
   [0.00, '#ffffff'], [0.10, '#e6fbff'], [0.24, '#b9dcff'], [0.40, '#82aef6'],
@@ -106,8 +113,22 @@ export function monterPanneau(r, surChangement) {
     });
     label.append(texte, sortie, input); form.append(label); maj.push(afficher); afficher();
   }
+  const version = document.createElement('label');
+  {
+    // La version : en choisir une remet tous ses réglages ; dès qu'on touche à un réglage, on revient à « personnalisée ».
+    const label = version, select = document.createElement('select');
+    select.append(new Option('Réglages personnalisés', ''), ...VERSIONS.map(([cle, nom]) => new Option(nom, cle)));
+    const egale = v => Object.entries(v).every(([cle, val]) => cle === 'version' || r[cle] === val);
+    const afficher = () => { select.value = VERSIONS.find(([, , v]) => egale(v))?.[0] ?? ''; };
+    select.addEventListener('change', () => {
+      const v = VERSIONS.find(([cle]) => cle === select.value); if (!v) return;
+      Object.assign(r, v[2], { version: DEFAUTS.version }); maj.forEach(f => f()); sauver(); surChangement('carre'); surChangement('scene');
+    });
+    for (const type of ['input', 'change']) form.addEventListener(type, e => { if (e.target !== select) afficher(); });
+    label.append('Version', select); maj.push(afficher); afficher();
+  }
   const suite = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Transition maintenant' });
-  suite.addEventListener('click', () => surChangement('suite')); form.prepend(suite);
+  suite.addEventListener('click', () => surChangement('suite')); form.prepend(version, suite);
   const boutons = document.createElement('div'); boutons.className = 'boutons';
   const raz = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Réinitialiser' });
   const copier = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copier' });
