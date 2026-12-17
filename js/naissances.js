@@ -1,10 +1,13 @@
 // Les façons de naître. La forme est déjà là, sous le blanc, et elle bat ; on dit seulement quand et comment on la voit.
 // duree : en secondes. part : durée du trajet d'un grain, en part de la naissance.
 // grain(rang, hasard, R) : son retard (0 à 1) et d'où il vient, par rapport à sa place.
-// cases : la page s'allume case par case au lieu de suivre les grains. eclat : couleur vive à l'arrivée.
+// poissons : les grains partent du corps des poissons qui fusionnent. cases : la page s'allume case par case au lieu de suivre les grains. eclat : couleur vive à l'arrivée.
 const cloche = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // hasard resserré autour de 0, entre -1 et 1
 
 export const NAISSANCES = {
+  // Deux poissons se rencontrent nez à nez, se fondent l'un dans l'autre, et la méduse s'ouvre.
+  fusion: { nom: 'Deux poissons fusionnent', duree: 2.3, part: 0.5, taille: 0.4, eclat: 0.35, poissons: true,
+    grain: (rang, h) => [rang * 0.75 + h * 0.25, 0, 0] },
   // Un nuage de chiffres très pâles, au fond du blanc, se resserre et devient net en remontant.
   surface: { nom: 'Elle remonte du blanc', duree: 3.4, part: 0.72, taille: 0.6, eclat: 0.25,
     grain: (rang, h, R) => [h * 0.6 + rang * 0.4, cloche() * R * 2.6, cloche() * R * 2.2 + R * 1.5] },

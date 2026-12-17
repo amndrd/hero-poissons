@@ -1,9 +1,9 @@
 // La matière : les grains d'une forme. Ils sortent du blanc, se tiennent à leur place, puis repartent avec les poissons.
 // Une forme donne : n, rang, tx, ty (où va chaque grain), teinte, force. Rien ici n'est propre à la méduse.
 const ABSENT = 0, TENU = 1, LACHE = 2, NAIT = 3;
-const lisse = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+export const lisse = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 // Un nombre fixe par case, de 0 à 1, sans motif visible.
-const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1b3c6d); k = Math.imul(k ^ (k >>> 12), 0x297a2d39); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
+export const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1b3c6d); k = Math.imul(k ^ (k >>> 12), 0x297a2d39); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
 
 export class Matiere {
   constructor(forme, W, H) {
@@ -20,28 +20,31 @@ export class Matiere {
   }
   // La naissance : d'où vient chaque grain, et quand on commence à le voir.
   preparer(naissance, R) {
-    this.naissance = naissance; this.a = 0; this.etat.fill(NAIT); this.age.fill(9);
+    this.naissance = naissance; this.a = 0; this.etat.fill(NAIT); this.age.fill(9); this.vu.fill(0);
     for (let i = 0; i < this.forme.n; i++) [this.retard[i], this.dx[i], this.dy[i]] = naissance.grain(this.forme.rang[i], this.hasard[i], R);
   }
   // avance : de 0 (rien que le blanc) à 1 (la forme est là).
-  naitre(avance, dt) {
-    const f = this.forme, { x, y, vx, vy, px, py, retard, dx, dy, vu } = this, { part, cases } = this.naissance; this.a = avance;
+  naitre(avance, dt, groupe) {
+    const f = this.forme, { x, y, vx, vy, px, py, retard, dx, dy, vu } = this, { part, cases, poissons } = this.naissance; this.a = avance;
     for (let i = 0; i < f.n; i++) {
       const s = cases ? 1 : lisse((avance - retard[i] * (1 - part)) / part), reste = (1 - s) * (1 - s);
+      if (poissons && s > 0 && !vu[i]) {       // le grain quitte le corps d'un des poissons
+        const c = groupe[i % groupe.length].chemin, k = Math.min(c.length - 2, (Math.random() * 14 | 0) * 2);
+        dx[i] = c[k] + Math.random() - 0.5 - f.tx[i]; dy[i] = c[k + 1] + Math.random() - 0.5 - f.ty[i];
+      }
       const nx = f.tx[i] + dx[i] * reste + Math.sin(reste * 5 + i) * dx[i] * 0.25 * reste, ny = f.ty[i] + dy[i] * reste;
       vx[i] = (nx - x[i]) / dt; vy[i] = (ny - y[i]) / dt; x[i] = nx; y[i] = ny; px[i] = f.tx[i]; py[i] = f.ty[i]; vu[i] = s;
     }
     if (avance >= 1) { this.etat.fill(TENU); this.naissance = null; }
   }
-  // La forme se défait : chaque grain suit le poisson qui part le plus près de lui, et s'y fond.
-  lacher(avance, poissons) {
-    for (let i = 0; i < this.forme.n; i++) if (this.etat[i] !== LACHE && (1 - this.forme.rang[i]) * 0.3 + this.hasard[i] * 0.7 <= avance) {
+  // La forme se défait : chaque grain part avec le poisson qui sort de son côté (caps : la direction de chacun).
+  lacher(avance, caps) {
+    const f = this.forme;
+    for (let i = 0; i < f.n; i++) if (this.etat[i] !== LACHE && (1 - f.rang[i]) * 0.3 + this.hasard[i] * 0.7 <= avance) {
       if (this.etat[i] === ABSENT) { this.vie[i] = 0; this.etat[i] = LACHE; continue; }
-      let mieux = 1e9;
-      for (let k = 0; k < poissons.length; k++) {
-        const d = Math.hypot(poissons[k].x - this.x[i], poissons[k].y - this.y[i]); if (d < mieux) { mieux = d; this.guide[i] = k; }
-      }
-      this.etat[i] = LACHE; this.age[i] = 0; this.vie[i] = 0.35 + this.hasard[(i * 7) % this.forme.n] * 0.75;
+      let mieux = -1e9;
+      caps.forEach((a, k) => { const d = Math.cos(a) * (this.x[i] - f.x) + Math.sin(a) * (this.y[i] - f.y - f.R * 0.4) + this.hasard[(i * 3 + k) % f.n] * f.R * 0.8; if (d > mieux) { mieux = d; this.guide[i] = k; } });
+      this.etat[i] = LACHE; this.age[i] = 0; this.vie[i] = 0.35 + this.hasard[(i * 7) % f.n] * 0.75;
     }
   }
   avancer(dt, eau, poissons) {
@@ -70,7 +73,7 @@ export class Matiere {
     for (let i = 0; i < forme.n; i++) {
       if (this.etat[i] === ABSENT) continue;
       let w = forme.force[i], t = forme.teinte[i];
-      if (this.etat[i] === NAIT) { if (!nait.cases) { w *= vu[i]; t = Math.min(1, t + (1 - vu[i]) * eclat); } if (w < 0.005) continue; }
+      if (this.etat[i] === NAIT) { if (!nait.cases) { w *= nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = Math.min(1, t + (1 - vu[i]) * eclat); } if (w < 0.005) continue; }
       if (this.etat[i] === LACHE) { if (this.age[i] >= this.vie[i]) continue; const r = 1 - this.age[i] / this.vie[i]; w *= r * (1 + 1.6 * Math.min(1, this.age[i] * 4)); }
       const gx = x[i] - 0.5, gy = y[i] - 0.5, a = Math.floor(gx), b = Math.floor(gy);
       if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) continue;

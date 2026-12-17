@@ -14,7 +14,8 @@ export const DEFAUTS = {
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
   scene: 'boucle',  // boucle | poissons | forme
-  naissance: 'surface', // comment les méduses apparaissent (voir naissances.js)
+  apparition: 'melange', // melange, ou une seule façon (voir naissances.js)
+  plongees: 1,      // fréquence des poissons qui plongent dans le blanc et remontent ailleurs
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 13,   // secondes de vie de la forme
   nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
@@ -42,6 +43,7 @@ const CHAMPS = [
   ['poissons', 'Poissons', 1, 40, 1, v => v],
   ['vitesse', 'Vitesse', 0.1, 1.5, 0.05, v => Math.round(v * 100) + ' %'],
   ['taille', 'Taille des poissons', 0.6, 3, 0.1, v => '× ' + v.toFixed(1)],
+  ['plongees', 'Poissons qui plongent', 0, 4, 0.1, v => v ? '× ' + v.toFixed(1) : 'jamais'],
   ['carre', 'Taille des carrés', 6, 28, 1, v => v + ' px'],
   ['trainee', 'Traînée', 0, 4, 0.1, v => '× ' + v.toFixed(1)],
   ['courant', 'Courant', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
@@ -55,14 +57,14 @@ const CHAMPS = [
 ];
 const CHOIX = [
   ['scene', 'Scène', [['boucle', 'Poissons et méduses'], ['poissons', 'Poissons seuls'], ['forme', 'Méduses en continu']]],
-  ['naissance', 'Apparition', Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])],
+  ['apparition', 'Apparition', [['melange', 'Mélange : fusion et blanc'], ...Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])]],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
   ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
 ];
 const CLE = 'hero-poissons';
 
 export function chargerReglages() {
-  try { return { ...DEFAUTS, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; }
+  try { const { naissance, ...r } = { ...DEFAUTS, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; return r; } // naissance : ancien nom
   catch { return { ...DEFAUTS }; }
 }
 

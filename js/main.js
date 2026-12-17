@@ -4,6 +4,7 @@ import { Poisson } from './poissons.js';
 import { Rendu } from './rendu.js';
 import { Reperes } from './reperes.js';
 import { Scene, etroit } from './scene.js';
+import { lisse, hasardCase } from './matiere.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -43,10 +44,11 @@ function avancer(dt) {
   for (const p of poissons) {
     if (p.cache) continue;
     const pas = p.avancer(dt, W, H, poissons, zones);
-    eau.pousser(p.x, p.y, p.vx * 0.5, p.vy * 0.5, 2.6, 0.35 * r.courant);
+    if (p.cache) continue;
+    eau.pousser(p.x, p.y, p.vx * 0.5, p.vy * 0.5, 2.6, 0.35 * r.courant * (1 - p.fond));
     let qx = p.x, qy = p.y;
     p.corps(r, (x, y) => { qx = x; qy = y; });
-    for (let n = pas * 1.7 * r.trainee * p.masse; n > 0; n--) if (Math.random() < n) {
+    for (let n = pas * 1.7 * r.trainee * p.masse * (1 - p.fond); n > 0; n--) if (Math.random() < n) {
       const e = 0.75 * p.gabarit * r.taille;
       const vie = (0.05 - 0.085 * Math.log(1 - Math.random() * 0.97)) * r.trainee;
       goutte(qx + (Math.random() - 0.5) * 2 * e, qy + (Math.random() - 0.5) * 2 * e, 0.45 + Math.random() * 0.45, vie);
@@ -69,6 +71,7 @@ function peindre(dt, temps) {
     const i = g.x | 0, j = g.y | 0; if (g.x < 0 || g.y < 0 || i >= W || j >= H) continue;
     const k = j * W + i, v = g.force * Math.pow(1 - g.age / g.vie, 0.8); if (v > matiere[k]) matiere[k] = v;
   }
+  corps.fill(0);
   for (const p of poissons) {
     if (p.cache || p.masse < 0.04) continue;
     const plein = Math.min(1, p.masse * 2.5);
@@ -77,14 +80,23 @@ function peindre(dt, temps) {
       for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(H - 1, Math.floor(y + R)); j++)
         for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(W - 1, Math.floor(x + R)); i++) {
           const d = Math.hypot(i + 0.5 - x, j + 0.5 - y), a = Math.min(1, Math.max(0, (l + 0.55 - d) / 0.6));
-          const v = a * plein * (1 - 0.3 * t * t), k = j * W + i; if (v > matiere[k]) matiere[k] = v;
+          const k = j * W + i; let v = a * plein * (1 - 0.3 * t * t);
+          // Entre deux eaux : ses cases s'éteignent une à une, et les plus pâles ne sont plus que des chiffres.
+          if (p.fond) v *= lisse((1 - p.fond) * 1.6 - hasardCase(k) * 0.6);
+          if (v > matiere[k]) { matiere[k] = v; corps[k] = p.fond ? 1 : 0; }
         }
     });
+    // Autour de lui, quelques chiffres pâles se resserrent quand il remonte, et se dispersent quand il plonge.
+    if (p.fond) for (let n = 0; n < 5; n++) {
+      const c = Math.min(p.chemin.length - 2, (Math.random() * 12 | 0) * 2), a = Math.random() * 6.28, d = Math.random() * (1 + 4.5 * p.fond);
+      const i = p.chemin[c] + Math.cos(a) * d | 0, j = p.chemin[c + 1] + Math.sin(a) * d | 0;
+      if (i >= 0 && j >= 0 && i < W && j < H) trace[j * W + i] = Math.max(trace[j * W + i], (0.3 + Math.random() * 0.5) * Math.min(1, (1 - p.fond) * 4));
+    }
     const i = Math.floor(p.x), j = Math.floor(p.y);
-    if (p.eclat && i >= 0 && j >= 0 && i < W && j < H && avant[j * W + i] < 0.3) { etincelle[j * W + i] = p.eclat; p.eclat = 0; }
+    if (p.eclat && !p.fond && i >= 0 && j >= 0 && i < W && j < H && avant[j * W + i] < 0.3) { etincelle[j * W + i] = p.eclat; p.eclat = 0; }
   }
   // La forme, par-dessus les poissons ; sa couleur s'efface avec la trace.
-  for (let k = 0; k < part.length; k++) { part[k] = trace[k] > 0 ? part[k] * 0.97 : 0; corps[k] = 0; lueur[k] *= 0.9; }
+  for (let k = 0; k < part.length; k++) { part[k] = trace[k] > 0 ? part[k] * 0.97 : 0; lueur[k] *= 0.9; }
   for (const acte of scene.visibles) acte.matiere.peindre((k, v, c) => {
     if (v > matiere[k]) { corps[k] = 1; matiere[k] = v; part[k] = c; } else part[k] = Math.max(part[k], c * v);
     lueur[k] += v * c * 0.35;
@@ -102,7 +114,7 @@ function peindre(dt, temps) {
   }
   flouter();
   rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur }, r, temps);
-  if (r.reperes) reperes.dessiner(scene.actes.length ? [] : poissons, scene.reperes(), r, dt);
+  if (r.reperes) reperes.dessiner(scene.actes.length ? [] : poissons.filter(p => !p.cache && p.fond < 0.3), scene.reperes(), r, dt);
 }
 
 // Le halo : la matière sombre, floutée sur deux cases.
@@ -138,7 +150,7 @@ monterPanneau(r, cle => {
   else if (cle === 'poissons') peupler();
   else if (cle === 'reperes') reperes.effacer();
   else if (cle === 'suite') scene.passer(poissons);
-  else if (cle === 'naissance') scene.rejouer(poissons);
+  else if (cle === 'apparition') scene.rejouer(poissons);
   else if (cle === 'tailleForme' || cle === 'place') scene.installer(W, H);
   else if (cle === 'nombre') { const enCours = scene.actes.length; scene.arreter(); peupler(); if (enCours) scene.lancer(poissons); }
 });

@@ -1,6 +1,6 @@
 // Un poisson : une tête qui file par à-coups et un corps qui suit exactement son chemin.
 // Unités : la case et la seconde « de la vidéo » (le réglage de vitesse étire le temps, pas les formes).
-const VITESSE = 60, DEHORS = 14; // cases par seconde ; distance au bord où tout le corps est sorti
+const VITESSE = 60, DEHORS = 14, PLONGEE = 1.1; // cases par seconde ; distance au bord où tout le corps est sorti ; secondes pour plonger ou remonter
 const alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.masse = 1; this.ronde = this.sortie = null; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
+    this.masse = 1; this.cible = this.sortie = this.acte = null; this.fond = this.versFond = this.sous = 0; this.essor = 0; this.fige = false; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }
@@ -25,13 +25,27 @@ export class Poisson {
   // Renaît à un endroit précis, petit et lent, prêt à filer.
   poser(x, y, cap) {
     this.x = x; this.y = y; this.cap = this.but = cap; this.elan = 0.5; this.reste = alea(22, 40); this.vx = this.vy = 0; this.chemin.length = 0;
+    this.cache = this.fige = false; this.essor = 0; this.cible = this.sortie = null; this.fond = this.versFond = 0;
     for (let k = 0; k < 40; k++) this.chemin.push(x - Math.cos(cap) * k * 0.3, y - Math.sin(cap) * k * 0.3);
   }
   longueur(r) { return 7 * this.gabarit * r.taille * (0.15 + 0.85 * this.masse); }
   largeur(r) { return 0.62 * this.gabarit * r.taille * this.masse; }
 
   avancer(dt, W, H, autres, zones) {
-    if (this.ronde) return this.tourner(dt, this.ronde);
+    if (this.fond !== this.versFond) {
+      this.fond = Math.min(1, Math.max(0, this.fond + Math.sign(this.versFond - this.fond) * dt / PLONGEE));
+      if (this.fond === 1) { this.cache = true; return 0; }
+      if (!this.cible) this.elan += (0.55 - this.elan) * dt * 5; // il ralentit entre deux eaux
+    }
+    // Il sort d'une forme : il va droit devant lui, sans rien contourner, puis reprend sa nage.
+    if (this.essor > 0) {
+      this.but = this.capEssor + Math.sin(this.phase * 0.16) * 0.22;
+      const pas = this.nager(dt); this.essor -= pas;
+      if (this.essor <= 0 && !this.sortie) { this.reste = alea(2, 14); this.elan = alea(0.85, 1.15); }
+      return pas;
+    }
+    if (this.fige) { this.elan += (0.1 - this.elan) * dt * 7; return this.nager(dt); } // il fond sur place
+    if (this.cible) return this.rejoindre(dt, this.cible);
     if (this.sortie && (this.sortie.attente -= dt) < 0) return this.sortir(dt, W, H);
     // Il change de direction d'un coup sec, tous les 12 à 45 carrés.
     if (this.reste <= 0) {
@@ -51,19 +65,24 @@ export class Poisson {
     }
     // Il contourne les formes par le côté, sans s'arrêter.
     for (const z of zones) {
+      if (z.acte === this.acte) continue;
       const dx = this.x - z.x, dy = this.y - z.y, d = Math.hypot(dx, dy);
       if (d < z.rayon) this.but += ecart(Math.atan2(dy, dx), this.but) * Math.min(1, dt * 22 * (1.15 - d / z.rayon));
     }
     return this.nager(dt);
   }
-  // Il s'écarte en courbe de la forme d'où il ressort.
-  tourner(dt, { x, y, rayon, sens, allure }) {
-    const dx = this.x - x, dy = (this.y - y) * 0.9, d = Math.hypot(dx, dy), ro = rayon * (0.65 + 0.35 * this.gabarit) * (1 + 0.12 * Math.sin(this.phase * 0.12));
-    const loin = Math.max(-1, Math.min(1, (d - ro) / (ro * 0.6)));
-    this.but = Math.atan2(dy, dx) + sens * (Math.PI / 2 + loin * 1.2); this.elan += (Math.min(allure, ro * 0.17) - this.elan) * dt * 4; // petit cercle, nage plus lente
-    if (Math.random() < dt * 2) this.eclat = alea(0.5, 1);
+  // Il va fondre dans un autre poisson : les deux arrivent au même endroit, au même moment (dans « temps » secondes).
+  // S'il est trop près, il prend un chemin plus courbe au lieu de s'arrêter.
+  rejoindre(dt, { x, y, temps, cote }) {
+    const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy), utile = d / Math.max(0.08, temps) / (VITESSE * this.allure);
+    this.elan += (Math.min(1.5, Math.max(0.6, utile)) - this.elan) * Math.min(1, dt * 12);
+    this.but = Math.atan2(dy, dx) + cote * Math.min(1.25, Math.acos(Math.min(1, utile / this.elan)));
     return this.nager(dt);
   }
+  // Il s'enfonce dans le blanc tout en nageant ; « sous » : le temps qu'il y reste (sans fin s'il laisse sa place à une forme).
+  plonger(sous) { this.versFond = 1; this.sous = sous; }
+  // Il remonte du blanc, ailleurs.
+  remonter(x, y, cap) { this.poser(x, y, cap); this.masse = 1; this.elan = 0.8; this.fond = 1; }
   // Il file tout droit hors du cadre, en ondulant ; une fois dehors, on ne le dessine plus.
   sortir(dt, W, H) {
     this.but = this.sortie.cap + Math.sin(this.phase * 0.16) * 0.35; this.elan += (1.15 - this.elan) * dt * 5;
