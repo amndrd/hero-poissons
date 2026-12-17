@@ -9,7 +9,7 @@ export class Reperes {
     this.suivis = [];
   }
   effacer() { this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.canvas.width, this.canvas.height); }
-  dessiner(poissons, r, dt) {
+  dessiner(poissons, points, r, dt) {
     const { x, casePx: c } = this;
     this.effacer(); x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.suivis = this.suivis.filter(s => (s.reste -= dt) > 0 && poissons.includes(s.p));
@@ -19,13 +19,22 @@ export class Reperes {
     }
     x.lineWidth = 1; x.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace'; x.textBaseline = 'bottom';
     const centres = [];
+    const cadre = (x0, y0, x1, y1, valeur) => {
+      x.strokeStyle = 'rgba(5, 7, 28, .55)'; x.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      const texte = valeur.toFixed(2);
+      x.fillStyle = '#fff'; x.fillRect(x0 - 0.5, y0 - 15, x.measureText(texte).width + 6, 14);
+      x.fillStyle = '#05071c'; x.fillText(texte, x0 + 2, y0 - 3);
+      centres.push([(x0 + x1) / 2, (y0 + y1) / 2, x0, y0, x1, y1]);
+    };
+    for (const [a, b, l, h] of points) {
+      const i = Math.floor(a), j = Math.floor(b);
+      cadre((i - l) * c + 0.5, (j - h) * c + 0.5, (i + l + 1) * c + 0.5, (j + h + 1) * c + 0.5, (a + b) / 10 % 10);
+    }
     for (const { p } of this.suivis) {
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       p.corps(r, (a, b) => { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); });
       x0 = (Math.floor(x0) - 1) * c + 0.5; y0 = (Math.floor(y0) - 1) * c + 0.5; x1 = (Math.floor(x1) + 2) * c + 0.5; y1 = (Math.floor(y1) + 2) * c + 0.5;
-      x.strokeStyle = 'rgba(5, 7, 28, .55)'; x.strokeRect(x0, y0, x1 - x0, y1 - y0);
-      x.fillStyle = '#05071c'; x.fillText(((p.x + p.y) / 10 % 10).toFixed(2), x0, y0 - 3);
-      centres.push([(x0 + x1) / 2, (y0 + y1) / 2, x0, y0, x1, y1]);
+      cadre(x0, y0, x1, y1, (p.x + p.y) / 10 % 10);
     }
     // Les traits partent du bord des cadres, pas du centre, pour ne pas barrer les poissons.
     x.strokeStyle = 'rgba(5, 7, 28, .28)'; x.beginPath();

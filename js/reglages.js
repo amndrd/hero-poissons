@@ -1,7 +1,7 @@
-// Tous les réglages de l'animation. 1 = la valeur mesurée dans fluid-animation.mp4.
+// Tous les réglages de l'animation. Pour les poissons, 1 = la valeur mesurée dans fluid-animation.mp4.
 export const DEFAUTS = {
   poissons: 8,      // pour un écran d'ordinateur ; le nombre suit la surface de l'écran
-  vitesse: 1,       // 1 = 60 cases par seconde
+  vitesse: 0.95,    // 1 = 60 cases par seconde, comme la vidéo
   taille: 1,        // taille des poissons
   carre: 14,        // côté d'un carré, en pixels
   trainee: 1,       // longueur de la traînée
@@ -9,8 +9,13 @@ export const DEFAUTS = {
   halo: 1,          // ombre douce autour des poissons
   style: 'sillage', // sans | carres | sillage | seuls
   signes: 'chiffres', // chiffres | binaire | code
-  memoire: 1,       // durée des chiffres laissés derrière les poissons
+  memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
+  scene: 'boucle',  // boucle | poissons | forme
+  dureePoissons: 7, // secondes de nage entre deux formes
+  dureeForme: 13,   // secondes de vie de la forme
+  tailleForme: 1,
+  place: 0.5,       // 0 = à gauche, 1 = à droite
 };
 
 // Du blanc au noir : la couleur d'une case selon la quantité de matière (0 à 1).
@@ -23,6 +28,12 @@ export const ETINCELLE = [
   [0.00, '#000000'], [0.30, '#5c0a00'], [0.55, '#e8371a'], [0.80, '#ff9a1f'], [1.00, '#ffdc55'],
 ];
 
+// La touche de couleur de la méduse : du blanc au vert, puis au même noir bleuté.
+export const VERT = [
+  [0.00, '#ffffff'], [0.10, '#e4fff0'], [0.24, '#a9f5cb'], [0.40, '#4fe095'],
+  [0.56, '#10b56a'], [0.70, '#04785c'], [0.83, '#043347'], [0.94, '#000812'], [1.00, '#000000'],
+];
+
 const CHAMPS = [
   ['poissons', 'Poissons', 1, 40, 1, v => v],
   ['vitesse', 'Vitesse', 0.1, 1.5, 0.05, v => Math.round(v * 100) + ' %'],
@@ -32,8 +43,13 @@ const CHAMPS = [
   ['courant', 'Courant', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['halo', 'Halo', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['memoire', 'Chiffres laissés', 0.2, 4, 0.1, v => '× ' + v.toFixed(1)],
+  ['tailleForme', 'Taille de la méduse', 0.5, 1.4, 0.05, v => '× ' + v.toFixed(2)],
+  ['place', 'Place de la méduse', 0.15, 0.85, 0.01, v => Math.round(v * 100) + ' %'],
+  ['dureeForme', 'Durée de la méduse', 4, 40, 1, v => v + ' s'],
+  ['dureePoissons', 'Durée des poissons', 2, 40, 1, v => v + ' s'],
 ];
 const CHOIX = [
+  ['scene', 'Scène', [['boucle', 'Poissons puis méduse'], ['poissons', 'Poissons seuls'], ['forme', 'Méduse seule']]],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
   ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
 ];
@@ -74,6 +90,8 @@ export function monterPanneau(r, surChangement) {
     });
     label.append(texte, sortie, input); form.append(label); maj.push(afficher); afficher();
   }
+  const suite = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Transition maintenant' });
+  suite.addEventListener('click', () => surChangement('suite')); form.prepend(suite);
   const boutons = document.createElement('div'); boutons.className = 'boutons';
   const raz = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Réinitialiser' });
   const copier = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copier' });
