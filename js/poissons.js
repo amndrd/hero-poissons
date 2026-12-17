@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.elan = 1; this.reste = alea(5, 30); this.peur = 0; this.eclat = 0;
+    this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }
@@ -25,7 +25,7 @@ export class Poisson {
   longueur(r) { return 7 * this.gabarit * r.taille; }
   largeur(r) { return 0.62 * this.gabarit * r.taille; }
 
-  avancer(dt, W, H, souris, appat, autres) {
+  avancer(dt, W, H, autres) {
     // Il change de direction d'un coup sec, tous les 12 à 45 carrés.
     if (this.reste <= 0) {
       this.but = this.cap + (Math.random() < 0.5 ? -1 : 1) * alea(0.25, Math.random() < 0.35 ? 2.3 : 1.0);
@@ -42,23 +42,9 @@ export class Poisson {
       const dx = this.x - o.x, dy = this.y - o.y;
       if (dx * dx + dy * dy < 9) this.but += ecart(Math.atan2(dy, dx), this.but) * dt * 6;
     }
-    let virage = 13;
-    if (appat) {
-      const dx = appat.x - this.x, dy = appat.y - this.y, d = Math.hypot(dx, dy);
-      if (d > 4) { this.but = Math.atan2(dy, dx) + Math.sin(this.phase * 0.5) * 0.35; virage = 16; }
-    } else if (souris.presente) {
-      const dx = this.x - souris.x, dy = this.y - souris.y, d = Math.hypot(dx, dy);
-      if (souris.agitation > 0.25 && d < 15) {          // une souris rapide les fait fuir
-        this.but = Math.atan2(dy, dx) + alea(-0.3, 0.3); this.peur = 1; virage = 26;
-      } else if (souris.agitation < 0.08 && d < 42) {   // une souris calme les attire, ils tournent autour
-        const cote = this.phase % 2 > 1 ? 1 : -1;
-        this.but = Math.atan2(-dy, -dx) + cote * (d < 9 ? 1.75 : 0.5);
-      }
-    }
-    this.peur *= Math.exp(-dt * 3);
     const tour = ecart(this.but, this.cap);
-    this.cap += Math.sign(tour) * Math.min(Math.abs(tour), virage * dt);
-    const pas = VITESSE * this.allure * (this.elan + this.peur * 0.9) * dt;
+    this.cap += Math.sign(tour) * Math.min(Math.abs(tour), 13 * dt);
+    const pas = VITESSE * this.allure * this.elan * dt;
     this.phase += pas * 0.55; this.reste -= pas;
     if (Math.random() < pas * 0.05) this.eclat = alea(0.5, 1);
     this.vx = Math.cos(this.cap) * pas / dt; this.vy = Math.sin(this.cap) * pas / dt;

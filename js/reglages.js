@@ -5,8 +5,12 @@ export const DEFAUTS = {
   taille: 1,        // taille des poissons
   carre: 14,        // côté d'un carré, en pixels
   trainee: 1,       // longueur de la traînée
-  courant: 1,       // force de l'eau déplacée par les poissons et la souris
+  courant: 1,       // force de l'eau déplacée par les poissons
   halo: 1,          // ombre douce autour des poissons
+  style: 'sillage', // sans | carres | sillage | seuls
+  signes: 'chiffres', // chiffres | binaire | code
+  memoire: 1,       // durée des chiffres laissés derrière les poissons
+  reperes: false,   // cadres et mesures, comme sur la méduse
 };
 
 // Du blanc au noir : la couleur d'une case selon la quantité de matière (0 à 1).
@@ -27,6 +31,11 @@ const CHAMPS = [
   ['trainee', 'Traînée', 0, 4, 0.1, v => '× ' + v.toFixed(1)],
   ['courant', 'Courant', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
   ['halo', 'Halo', 0, 3, 0.1, v => '× ' + v.toFixed(1)],
+  ['memoire', 'Chiffres laissés', 0.2, 4, 0.1, v => '× ' + v.toFixed(1)],
+];
+const CHOIX = [
+  ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
+  ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
 ];
 const CLE = 'hero-poissons';
 
@@ -39,6 +48,21 @@ export function monterPanneau(r, surChangement) {
   const form = document.getElementById('reglages');
   const bouton = document.getElementById('ouvrir');
   const maj = [];
+  for (const [cle, nom, options] of CHOIX) {
+    const label = document.createElement('label'), select = document.createElement('select');
+    label.append(nom);
+    for (const [valeur, texte] of options) select.append(new Option(texte, valeur));
+    select.addEventListener('change', () => { r[cle] = select.value; sauver(); surChangement(cle); });
+    const afficher = () => { select.value = r[cle]; };
+    label.append(select); form.append(label); maj.push(afficher); afficher();
+  }
+  {
+    const label = document.createElement('label'); label.className = 'case';
+    const input = Object.assign(document.createElement('input'), { type: 'checkbox' });
+    input.addEventListener('change', () => { r.reperes = input.checked; sauver(); surChangement('reperes'); });
+    const afficher = () => { input.checked = r.reperes; };
+    label.append(input, 'Cadres et mesures'); form.append(label); maj.push(afficher); afficher();
+  }
   for (const [cle, nom, min, max, pas, ecrire] of CHAMPS) {
     const label = document.createElement('label');
     const texte = document.createElement('span'); texte.textContent = nom;
@@ -51,7 +75,7 @@ export function monterPanneau(r, surChangement) {
     label.append(texte, sortie, input); form.append(label); maj.push(afficher); afficher();
   }
   const boutons = document.createElement('div'); boutons.className = 'boutons';
-  const raz = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Comme la vidéo' });
+  const raz = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Réinitialiser' });
   const copier = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copier' });
   raz.addEventListener('click', () => { Object.assign(r, DEFAUTS); maj.forEach(f => f()); sauver(); surChangement('carre'); });
   copier.addEventListener('click', async () => {

@@ -1,5 +1,5 @@
 // L'eau : un petit champ de vitesses incompressible, une maille pour deux cases.
-// Les poissons et la souris la poussent, et elle emporte les traînées.
+// Les poissons la poussent, et elle emporte les traînées.
 export class Fluide {
   constructor(casesX, casesY) {
     this.w = Math.ceil(casesX / 2) + 2; this.h = Math.ceil(casesY / 2) + 2;
@@ -16,15 +16,6 @@ export class Fluide {
       const d2 = ((i - gx) ** 2 + (j - gy) ** 2) / (r * r);
       const k = Math.min(1, Math.exp(-d2) * force), a = j * this.w + i;
       this.u[a] += (vx - this.u[a]) * k; this.v[a] += (vy - this.v[a]) * k;
-    }
-  }
-  // Une onde qui s'écarte du point (le clic).
-  onde(x, y, force, rayon) {
-    const gx = x / 2 + 0.5, gy = y / 2 + 0.5, r = rayon / 2;
-    for (let j = 1; j < this.h - 1; j++) for (let i = 1; i < this.w - 1; i++) {
-      const dx = i - gx, dy = j - gy, d = Math.hypot(dx, dy) || 1, k = force * Math.exp(-(d * d) / (r * r));
-      this.u[j * this.w + i] += dx / d * k - dy / d * k * 0.8;
-      this.v[j * this.w + i] += dy / d * k + dx / d * k * 0.8;
     }
   }
   lire(champ, gx, gy) {
