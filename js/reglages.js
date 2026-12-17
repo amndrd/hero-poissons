@@ -1,6 +1,6 @@
 // Tous les réglages de l'animation. Pour les poissons, 1 = la valeur mesurée dans fluid-animation.mp4.
 export const DEFAUTS = {
-  poissons: 8,      // pour un écran d'ordinateur ; le nombre suit la surface de l'écran
+  poissons: 8,      // davantage sur un très grand écran, moins sur un téléphone
   vitesse: 0.95,    // 1 = 60 cases par seconde, comme la vidéo
   taille: 1,        // taille des poissons
   carre: 14,        // côté d'un carré, en pixels
@@ -14,9 +14,9 @@ export const DEFAUTS = {
   scene: 'boucle',  // boucle | poissons | forme
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 13,   // secondes de vie de la forme
-  nombre: 2,        // méduses en même temps (une seule sur un écran étroit)
+  nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
   tailleForme: 0.55,
-  place: 0.75,      // 0 = à gauche, 1 = à droite
+  place: 0.82,      // 0 = à gauche, 1 = à droite
 };
 
 // Du blanc au noir : la couleur d'une case selon la quantité de matière (0 à 1).

@@ -11,7 +11,7 @@ export class Poisson {
     this.gabarit = alea(0.7, 1.35);
     this.allure = alea(0.8, 1.15);
     this.phase = alea(0, 6.28);
-    this.masse = 1; this.ronde = null; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
+    this.masse = 1; this.cible = this.groupe = null; this.pris = this.cache = false; this.elan = 1; this.reste = alea(5, 30); this.eclat = 0;
     this.chemin = [];
     for (let k = 0; k < 60; k++) this.chemin.push(this.x - Math.cos(this.cap) * k * 0.5, this.y - Math.sin(this.cap) * k * 0.5);
   }
@@ -31,7 +31,6 @@ export class Poisson {
   largeur(r) { return 0.62 * this.gabarit * r.taille * this.masse; }
 
   avancer(dt, W, H, autres, zones) {
-    if (this.ronde) return this.tourner(dt, this.ronde);
     // Il change de direction d'un coup sec, tous les 12 à 45 carrés.
     if (this.reste <= 0) {
       this.but = this.cap + (Math.random() < 0.5 ? -1 : 1) * alea(0.25, Math.random() < 0.35 ? 2.3 : 1.0);
@@ -49,19 +48,19 @@ export class Poisson {
       if (dx * dx + dy * dy < 9) this.but += ecart(Math.atan2(dy, dx), this.but) * dt * 6;
     }
     // Il contourne les formes par le côté, sans s'arrêter.
+    if (this.cible) this.rejoindre(dt, this.cible);
     for (const z of zones) {
+      if (z.groupe === this.groupe) continue;
       const dx = this.x - z.x, dy = this.y - z.y, d = Math.hypot(dx, dy);
       if (d < z.rayon) this.but += ecart(Math.atan2(dy, dx), this.but) * Math.min(1, dt * 22 * (1.15 - d / z.rayon));
     }
     return this.nager(dt);
   }
-  // La ronde autour de la forme qui va naître : chacun rejoint le cercle par une courbe, dans le même sens.
-  tourner(dt, { x, y, rayon, sens, allure }) {
-    const dx = this.x - x, dy = (this.y - y) * 0.9, d = Math.hypot(dx, dy), ro = rayon * (0.65 + 0.35 * this.gabarit) * (1 + 0.12 * Math.sin(this.phase * 0.12));
-    const loin = Math.max(-1, Math.min(1, (d - ro) / (ro * 0.6)));
-    this.but = Math.atan2(dy, dx) + sens * (Math.PI / 2 + loin * 1.2); this.elan += (Math.min(allure, ro * 0.17) - this.elan) * dt * 4; // petit cercle, nage plus lente
-    if (Math.random() < dt * 2) this.eclat = alea(0.5, 1);
-    return this.nager(dt);
+  // Il rejoint la forme à naître par son propre chemin, en ondulant, et freine en arrivant.
+  rejoindre(dt, { x, y }) {
+    const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy);
+    this.but = Math.atan2(dy, dx) + Math.sin(this.phase * 0.2) * 0.5 * Math.min(1, Math.max(0, d - 8) / 20);
+    this.elan += (Math.min(1.2, 0.3 + d / 16) - this.elan) * dt * 9;
   }
   nager(dt) {
     const tour = ecart(this.but, this.cap);

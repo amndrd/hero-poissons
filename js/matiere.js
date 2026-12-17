@@ -3,47 +3,38 @@
 const ABSENT = 0, TENU = 1, LACHE = 2;
 
 export class Matiere {
-  constructor(forme, W, H) {
+  constructor(forme, W, H, parts) {
     this.forme = forme; const n = forme.n;
     for (const k of ['x', 'y', 'vx', 'vy', 'age', 'vie', 'px', 'py']) this[k] = new Float32Array(n);
     this.etat = new Uint8Array(n); this.guide = new Uint8Array(n);
-    this.ordre = Uint16Array.from({ length: n }, (_, i) => i);
-    const hasard = Float32Array.from({ length: n }, () => Math.random());
-    this.cle = Float32Array.from(forme.rang, (v, i) => v * 0.8 + hasard[i] * 0.2);
-    this.ordre.sort((a, b) => this.cle[a] - this.cle[b]);
-    this.suivant = 0; this.hasard = hasard;
+    // Chaque poisson apporte une part de toute la forme, du sommet jusqu'au bout des filaments.
+    const cle = Float32Array.from(forme.rang, v => v * 0.8 + Math.random() * 0.2);
+    const ordre = Array.from({ length: n }, (_, i) => i).sort((a, b) => cle[a] - cle[b]);
+    this.parts = Array.from({ length: parts }, (_, k) => ordre.filter((_, i) => i % parts === k));
+    this.faits = new Array(parts).fill(0); this.laches = new Array(parts).fill(0);
     this.somme = new Float32Array(W * H); this.sommeT = new Float32Array(W * H); this.W = W; this.H = H;
   }
   // Tout est déjà en place (changement de taille d'écran pendant que la forme est là).
   remplir() {
-    const f = this.forme; this.etat.fill(TENU); this.age.fill(9); this.suivant = f.n;
+    const f = this.forme; this.etat.fill(TENU); this.age.fill(9); this.faits = this.parts.map(p => p.length);
     this.x.set(f.tx); this.y.set(f.ty); this.px.set(f.tx); this.py.set(f.ty);
   }
-  // Les poissons perdent leur matière : les grains partent de leur corps, avec leur élan.
-  fondre(avance, poissons) {
-    const f = this.forme;
-    while (this.suivant < f.n && this.cle[this.ordre[this.suivant]] <= avance) {
-      const i = this.ordre[this.suivant++];
-      let p = null, mieux = 1e9;
-      for (let k = 0; k < 3; k++) {           // l'un des poissons les plus proches de la place à remplir
-        const q = poissons[Math.random() * poissons.length | 0], d = Math.hypot(q.x - f.tx[i], q.y - f.ty[i]);
-        if (d < mieux) { mieux = d; p = q; }
-      }
-      const k = Math.min(p.chemin.length - 2, (Math.random() * 14 | 0) * 2);
-      this.x[i] = p.chemin[k] + Math.random() - 0.5; this.y[i] = p.chemin[k + 1] + Math.random() - 0.5;
-      const e = 0.25 + Math.random() * 0.3; this.vx[i] = p.vx * e; this.vy[i] = p.vy * e;
+  // Le poisson k se fond dans la forme : ses grains partent de tout son corps, avec son élan.
+  fondre(k, avance, p) {
+    const f = this.forme, part = this.parts[k], fin = Math.min(part.length, Math.ceil(part.length * avance));
+    for (; this.faits[k] < fin; this.faits[k]++) {
+      const i = part[this.faits[k]], c = Math.min(p.chemin.length - 2, (Math.random() * 12 | 0) * 2);
+      this.x[i] = p.chemin[c] + Math.random() - 0.5; this.y[i] = p.chemin[c + 1] + Math.random() - 0.5;
+      const e = 0.3 + Math.random() * 0.4; this.vx[i] = p.vx * e; this.vy[i] = p.vy * e;
       this.px[i] = f.tx[i]; this.py[i] = f.ty[i]; this.age[i] = 0; this.etat[i] = TENU;
     }
   }
-  // La forme se défait : chaque grain suit le poisson qui part le plus près de lui, et s'y fond.
-  lacher(avance, poissons) {
-    for (let i = 0; i < this.forme.n; i++) if (this.etat[i] !== LACHE && (1 - this.forme.rang[i]) * 0.3 + this.hasard[i] * 0.7 <= avance) {
-      if (this.etat[i] === ABSENT) { this.vie[i] = 0; this.etat[i] = LACHE; continue; }
-      let mieux = 1e9;
-      for (let k = 0; k < poissons.length; k++) {
-        const d = Math.hypot(poissons[k].x - this.x[i], poissons[k].y - this.y[i]); if (d < mieux) { mieux = d; this.guide[i] = k; }
-      }
-      this.etat[i] = LACHE; this.age[i] = 0; this.vie[i] = 0.35 + this.hasard[(i * 7) % this.forme.n] * 0.75;
+  // Le poisson k s'échappe et emporte sa part, en commençant par le bout des filaments.
+  lacher(k, avance) {
+    const part = this.parts[k], fin = Math.min(part.length, Math.ceil(part.length * avance));
+    for (; this.laches[k] < fin; this.laches[k]++) {
+      const i = part[part.length - 1 - this.laches[k]];
+      this.etat[i] = LACHE; this.guide[i] = k; this.age[i] = 0; this.vie[i] = 0.3 + Math.random() * 0.6;
     }
   }
   avancer(dt, eau, poissons) {
@@ -72,7 +63,7 @@ export class Matiere {
     for (let i = 0; i < forme.n; i++) {
       if (this.etat[i] === ABSENT) continue;
       let w = forme.force[i];
-      if (this.etat[i] === TENU) w *= 1 + 2.2 * Math.exp(-this.age[i] * 2.6);
+      if (this.etat[i] === TENU) w *= 1 + 1.8 * Math.exp(-this.age[i] * 4.5);
       else { if (this.age[i] >= this.vie[i]) continue; const r = 1 - this.age[i] / this.vie[i]; w *= r * (1 + 1.6 * Math.min(1, this.age[i] * 4)); }
       const gx = x[i] - 0.5, gy = y[i] - 0.5, a = Math.floor(gx), b = Math.floor(gy);
       if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) continue;

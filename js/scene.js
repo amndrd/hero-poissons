@@ -1,13 +1,13 @@
-// Le déroulé. Les poissons nagent ; de petits groupes se détachent, tournent en ronde et deviennent chacun une forme.
-// Les autres continuent de nager autour. Puis chaque forme rend sa matière à son groupe.
+// Le déroulé. Les poissons nagent ; deux ou trois se détachent et plongent, l'un après l'autre, au même endroit :
+// chacun fait grandir la forme. Les autres continuent de nager autour. Puis ils s'en échappent un par un, et elle rétrécit.
 import { Meduse } from './meduse.js';
 import { Matiere } from './matiere.js';
 
-const APPEL = 1.5, FONTE = 2.4, ECLAT = 1.7, DECALAGE = 2.3;
+const ECART = 0.65, PLONGEE = 0.8, DECALAGE = 1.8; // entre deux poissons, durée d'une plongée, entre deux formes
+const lisse = x => x * x * (3 - 2 * x);
 export const etroit = W => W < 50; // téléphone : une seule forme
-// Combien de poissons il faut au minimum : deux par forme, et toujours deux ou trois en liberté.
+// Il reste toujours deux ou trois poissons en liberté.
 const libres = (W, nombre) => (etroit(W) || nombre > 2 ? 2 : 3);
-export const minimum = (W, nombre) => (etroit(W) ? 4 : 2 * nombre + libres(W, nombre));
 
 // Où vivent les formes : écart horizontal autour de la place choisie, hauteur, échelle, nombre de poissons.
 const PLACES = [
@@ -18,51 +18,63 @@ const PLACES = [
 
 class Acte {
   constructor(scene, place, groupe, attente) {
-    Object.assign(this, { scene, place, groupe, phase: 'attente', t: -attente, sens: Math.random() < 0.5 ? 1 : -1 });
-    this.creer();
+    Object.assign(this, { scene, place, groupe, phase: 'attente', t: -attente });
+    for (const p of groupe) p.groupe = this;
+    this.creer(); this.forme.bourgeon();
   }
   creer() {
     const { W, H, r } = this.scene, p = this.place;
     this.forme = new Meduse(W, H, r, p.echelle, r.place + (this.scene.seule ? 0 : p.dx), this.scene.seule ? 0.5 : p.y);
-    this.matiere = new Matiere(this.forme, W, H);
+    this.matiere = new Matiere(this.forme, W, H, this.groupe.length);
   }
   vers(phase) {
-    this.phase = phase; this.t = 0;
-    const f = this.forme, n = this.groupe.length;
-    if (phase === 'vie') for (const p of this.groupe) { p.cache = true; p.ronde = null; p.masse = 0; }
-    if (phase === 'eclat') this.groupe.forEach((p, k) => {
-      const a = k / n * Math.PI * 2 + (Math.random() - 0.5) * 0.5, d = f.R * (0.45 + Math.random() * 0.35);
-      p.poser(f.x + Math.cos(a) * d, f.y + f.R * 0.25 + Math.sin(a) * d, a + this.sens * 1.7);
-      p.depart = k / n * 0.45; p.masse = 0; p.cache = false;
-    });
+    this.phase = phase; this.t = 0; this.avance = this.groupe.map(() => 0);
     if (phase === 'fini') this.liberer();
   }
   liberer() {
-    for (const p of this.groupe) { p.ronde = null; p.cache = p.pris = false; p.masse = 1; p.reste = 3 + Math.random() * 30; }
+    for (const p of this.groupe) { p.cible = p.groupe = null; p.cache = p.pris = false; p.masse = 1; p.reste = 3 + Math.random() * 30; }
+  }
+  // La taille suit la quantité de matière reçue : chaque poisson compte.
+  doser(part) { this.forme.voulu = Math.max(0.2, Math.sqrt(part)); }
+
+  naitre(dt) {
+    const f = this.forme; let recu = 0;
+    this.groupe.forEach((p, k) => {
+      if (this.t < k * ECART || p.cache) { if (p.cache) recu += 1; return; }
+      p.cible = { x: f.x, y: f.y - f.R * 0.1 };
+      // Arrivé au contact (ou trop longtemps en route), il plonge dedans.
+      if (this.avance[k] || Math.hypot(p.x - f.x, p.y - f.y) < Math.max(3, f.R * 0.9) || this.t > k * ECART + 5) {
+        const a = this.avance[k] = Math.min(1, this.avance[k] + dt / PLONGEE);
+        this.matiere.fondre(k, a, p); p.masse = 1 - lisse(a); recu += lisse(a);
+        if (a >= 1) { p.cache = true; p.cible = null; p.masse = 0; }
+      }
+    });
+    this.doser(recu / this.groupe.length);
+    if (recu >= this.groupe.length) this.vers('vie');
+  }
+  partir(dt) {
+    const f = this.forme, n = this.groupe.length; let rendu = 0;
+    this.groupe.forEach((p, k) => {
+      if (this.t < k * ECART) return;
+      if (p.cache) {
+        // Il sort par l'ombrelle et file vers le large, jamais dans la même direction que les autres.
+        const large = Math.atan2(this.scene.H * 0.5 - f.y, this.scene.W * 0.35 - f.x), a = large + [-0.75, 0.7, -0.1][k % 3] + (Math.random() - 0.5) * 0.4;
+        p.poser(f.x + Math.cos(a) * f.R * 0.4, f.y - f.R * 0.2 + Math.sin(a) * f.R * 0.4, a); p.cache = false; p.masse = 0;
+      }
+      const a = this.avance[k] = Math.min(1, this.avance[k] + dt / PLONGEE);
+      this.matiere.lacher(k, a / 0.8); p.masse = lisse(a); p.elan = Math.max(p.elan, 0.4 + 0.75 * a); rendu += lisse(a);
+    });
+    this.doser(1 - rendu / n);
+    if (this.t > (n - 1) * ECART + PLONGEE + 0.9) this.vers('fini');
   }
   avancer(dt, eau) {
     this.t += dt;
-    if (this.phase === 'attente') { if (this.t < 0) return; this.vers('appel'); }
-    const f = this.forme, { r } = this.scene; f.avancer(dt, eau);
-    if (this.phase === 'appel' || this.phase === 'fonte') {
-      const a = this.phase === 'appel' ? 0 : this.t / FONTE;
-      const ronde = { x: f.x, y: f.y + f.R * (0.15 + 0.75 * a), rayon: f.R * (1.35 - 0.45 * a), sens: this.sens, allure: 1.1 };
-      for (const p of this.groupe) p.ronde = ronde;
-    }
-    if (this.phase === 'appel' && this.t > APPEL) this.vers('fonte');
-    else if (this.phase === 'fonte') {
-      const a = Math.min(1, this.t / FONTE); this.matiere.fondre(a, this.groupe);
-      this.groupe.forEach((p, k) => { p.masse = Math.min(1, Math.max(0, (1.04 - a * (1 + 0.15 * (k % 3) / 2)) * 1.6)); });
-      if (a >= 1) this.vers('vie');
-    } else if (this.phase === 'vie') {
-      if (r.scene === 'poissons' || (r.scene === 'boucle' && this.t > r.dureeForme)) this.vers('eclat');
-    } else if (this.phase === 'eclat') {
-      // La forme se déroule : les poissons repartent dans le sens de la ronde, de plus en plus large.
-      const a = this.t / ECLAT, ronde = { x: f.x, y: f.y + f.R * 0.35, rayon: f.R * (0.75 + 1.2 * a), sens: this.sens, allure: 0.55 + 0.5 * a };
-      for (const p of this.groupe) { p.ronde = ronde; p.masse = Math.min(1, Math.max(0, (this.t - p.depart) / 0.7)); }
-      this.matiere.lacher(a / 0.62, this.groupe);
-      if (this.t > ECLAT + 0.35) { this.vers('fini'); return; }
-    }
+    if (this.phase === 'attente') { if (this.t < 0) return; this.vers('naissance'); }
+    this.forme.avancer(dt, eau);
+    const { r } = this.scene;
+    if (this.phase === 'naissance') this.naitre(dt);
+    else if (this.phase === 'vie') { if (r.scene === 'poissons' || (r.scene === 'boucle' && this.t > r.dureeForme)) this.vers('depart'); }
+    else if (this.phase === 'depart') { this.partir(dt); if (this.phase === 'fini') return; }
     this.matiere.avancer(dt, eau, this.groupe);
   }
 }
@@ -94,7 +106,7 @@ export class Scene {
   // Passe tout de suite à la suite (bouton du panneau).
   passer(poissons) {
     if (!this.actes.length) this.lancer(poissons);
-    else for (const a of this.actes) if (a.phase === 'vie') a.vers('eclat');
+    else for (const a of this.actes) if (a.phase === 'vie') a.vers('depart');
   }
   avancer(dt, poissons, eau) {
     const { r } = this;
@@ -108,6 +120,6 @@ export class Scene {
   }
   get visibles() { return this.actes.filter(a => a.phase !== 'attente' && a.phase !== 'fini'); }
   // Les zones que les poissons libres contournent.
-  get zones() { return this.visibles.map(({ forme: f }) => ({ x: f.x, y: f.y + f.R * 0.7, rayon: f.R * 2.3 })); }
+  get zones() { return this.visibles.map(acte => ({ groupe: acte, f: acte.forme })).map(({ groupe, f }) => ({ groupe, x: f.x, y: f.y + f.R * 0.7, rayon: f.R * 2.3 })); }
   reperes() { const a = this.actes.filter(a => a.phase === 'vie'); return a.length ? a[0].forme.reperes() : []; }
 }

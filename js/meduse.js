@@ -9,8 +9,9 @@ const contraction = p => { p -= Math.floor(p); return p < SERRE ? lisse(p / SERR
 export class Meduse {
   constructor(W, H, r, echelle, place, hauteur) {
     this.R = Math.max(3.5, Math.min(H * 0.225, W * 0.42) * r.tailleForme * echelle);
-    const R = this.R;
-    const marge = R * 1.35 + 1;
+    const R = this.Rmax = this.R;
+    this.jeune = 0; this.gonfle = 1; this.vGonfle = 0; this.voulu = 1; // taille actuelle, de 0 à 1, et taille voulue
+    const marge = R * 1.7 + 1;
     this.ancreX = Math.min(W - marge, Math.max(marge, W * place)); this.ancreY = H * hauteur - R * 0.62;
     this.periode = 1.6 + 0.5 * Math.min(1, R / 12); // les petites battent plus vite
     this.x = this.ancreX; this.y = this.ancreY; this.vx = 0; this.vy = 0;
@@ -55,7 +56,13 @@ export class Meduse {
     this.lien = Uint8Array.from(g, q => q[6] ?? 0);
     this.tx = new Float32Array(n); this.ty = new Float32Array(n);
     this.teinte = new Float32Array(n); this.force = new Float32Array(n);
-    this.racines(); for (const c of this.chaines) for (let j = 0; j < c.n; j++) { c.x[j] = c.ox[j] = c.rx; c.y[j] = c.oy[j] = c.ry + j * c.pas; }
+    this.racines(); for (const c of this.chaines) for (let j = 0; j < c.n; j++) { c.x[j] = c.ox[j] = c.rx; c.y[j] = c.oy[j] = c.ry + j * c.pas * this.gonfle; }
+    this.placer();
+  }
+  // Au tout début : un bourgeon.
+  bourgeon() {
+    this.jeune = 1; this.gonfle = this.voulu = 0.2; this.R = this.Rmax * 0.2; this.racines();
+    for (const c of this.chaines) for (let j = 0; j < c.n; j++) { c.x[j] = c.ox[j] = c.rx; c.y[j] = c.oy[j] = c.ry + j * c.pas * 0.2; }
     this.placer();
   }
 
@@ -84,6 +91,9 @@ export class Meduse {
   }
 
   avancer(dt, eau) {
+    // Elle gonfle et rétrécit comme une bulle, avec un très léger rebond.
+    this.vGonfle += ((this.voulu - this.gonfle) * 70 - this.vGonfle * 12) * dt; this.gonfle = Math.max(0.12, this.gonfle + this.vGonfle * dt);
+    this.R = this.Rmax * this.gonfle;
     const avant = contraction(this.phase);
     this.t += dt; this.phase += dt / this.periode; this.lacet += dt * 0.22;
     // Chaque contraction la propulse, puis elle redescend doucement.
@@ -95,18 +105,20 @@ export class Meduse {
     if (pousse > 0) eau.pousser(this.x, this.y + R * 0.35, -Math.sin(this.penche) * pousse * R * 1.2, pousse * R * 1.2, R * 0.8, 0.1);
 
     this.racines();
-    const frein = Math.exp(-dt * 2.6);
+    // Toute jeune, ses filaments tombent plus vite : on reconnaît la méduse dès le premier poisson.
+    this.jeune *= Math.exp(-dt * 0.55);
+    const frein = Math.exp(-dt * 2.6), poids = this.Rmax * 1.35 * (1 + 4 * this.jeune);
     for (const c of this.chaines) {
       const mou = c.sorte === 3 ? 1.25 : 0.8;
       for (let j = 1; j < c.n; j++) {
         const u = j / (c.n - 1), [ex, ey] = eau.vitesse(c.x[j], c.y[j]);
         const onde = Math.sin(this.t * 2.1 - u * 5.5 + c.graine) * R * 1.5 * u * mou;
-        const vx = (c.x[j] - c.ox[j]) * frein + (ex * 2.6 + onde) * dt * dt, vy = (c.y[j] - c.oy[j]) * frein + (ey * 2.6 + R * 1.35) * dt * dt;
+        const vx = (c.x[j] - c.ox[j]) * frein + (ex * 2.6 + onde) * dt * dt, vy = (c.y[j] - c.oy[j]) * frein + (ey * 2.6 + poids) * dt * dt;
         c.ox[j] = c.x[j]; c.oy[j] = c.y[j]; c.x[j] += vx; c.y[j] += vy;
       }
       c.x[0] = c.rx; c.y[0] = c.ry;
       for (let n = 0; n < 5; n++) for (let j = 1; j < c.n; j++) {
-        const dx = c.x[j] - c.x[j - 1], dy = c.y[j] - c.y[j - 1], d = Math.hypot(dx, dy) || 1e-4, e = (d - c.pas) / d * (j === 1 ? 1 : 0.5);
+        const dx = c.x[j] - c.x[j - 1], dy = c.y[j] - c.y[j - 1], d = Math.hypot(dx, dy) || 1e-4, e = (d - c.pas * this.gonfle) / d * (j === 1 ? 1 : 0.5);
         c.x[j] -= dx * e; c.y[j] -= dy * e;
         if (j > 1) { c.x[j - 1] += dx * e; c.y[j - 1] += dy * e; }
       }
@@ -123,7 +135,7 @@ export class Meduse {
       else {
         const c = this.chaines[this.lien[i]], f = a[i] * (c.n - 1), j = Math.min(c.n - 2, f | 0), m = f - j;
         const dx = c.x[j + 1] - c.x[j], dy = c.y[j + 1] - c.y[j], d = Math.hypot(dx, dy) || 1;
-        const u = a[i], large = c.epaisseur * Math.pow(1 - u, 0.6) * (1 + 0.45 * Math.sin(u * 24 - this.t * 2.4 + c.graine)) * b[i];
+        const u = a[i], large = c.epaisseur * this.gonfle * Math.pow(1 - u, 0.6) * (1 + 0.45 * Math.sin(u * 24 - this.t * 2.4 + c.graine)) * b[i];
         tx[i] = c.x[j] + dx * m - dy / d * large; ty[i] = c.y[j] + dy * m + dx / d * large;
       }
       let e = (this.rang[i] - p * 1.3 + 0.08) / 0.13; e = Math.exp(-e * e);

@@ -3,7 +3,7 @@ import { Fluide } from './fluide.js';
 import { Poisson } from './poissons.js';
 import { Rendu } from './rendu.js';
 import { Reperes } from './reperes.js';
-import { Scene, minimum } from './scene.js';
+import { Scene, etroit } from './scene.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -26,7 +26,7 @@ function installer() {
   scene.installer(W, H);
 }
 function peupler() {
-  const n = Math.max(Math.min(minimum(W, r.nombre), r.poissons), Math.round(r.poissons * W * H / 6600));
+  const n = Math.max(etroit(W) ? Math.min(4, r.poissons) : r.poissons, Math.round(r.poissons * W * H / 6600));
   while (poissons.length < n) poissons.push(new Poisson(W, H));
   // On retire d'abord les poissons libres, pour ne pas casser une forme en cours.
   for (let k = poissons.length - 1; k >= 0 && poissons.length > n; k--) if (!poissons[k].pris) poissons.splice(k, 1);
