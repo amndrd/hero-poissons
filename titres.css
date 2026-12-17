@@ -1,0 +1,69 @@
+/* Le titre seul, posé sur l'arrière-plan. Ses couleurs et ses effets sont ceux des poissons. */
+:root {
+  /* les couleurs du thème d'éditeur choisi (js/titres.js) : rôles, curseur, tête, lueur et ombre du halo */
+  --t: #575279; --k: #907aa9; --f: #b4637a; --v: #575279; --a: #c26f6a; --s: #b4637a; --p: #9893a5; --c: #9893a5; --x: #ea9d34;
+  --curseur: #d7827e; --tete: #3b3560; --lueur-rgb: 215 130 126; --ombre-rgb: 87 82 121;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; --sans: "Geist", system-ui, sans-serif;
+  --halo: 1;       /* suit le réglage « Halo » de l'arrière-plan */
+}
+.titre {
+  position: absolute; z-index: 2; left: clamp(22px, 6vw, 96px); top: 50%; transform: translateY(-50%);
+  font: 700 clamp(25px, 4vw, 72px)/1.22 var(--mono); letter-spacing: -.01em; color: var(--t); white-space: pre;
+  /* le halo : une ombre douce de la couleur du texte, plus une lueur de la couleur du thème */
+  text-shadow:
+    0 0 calc(.05em * var(--halo)) rgb(var(--ombre-rgb) / calc(.22 * var(--halo))),
+    0 .04em calc(.32em * var(--halo)) rgb(var(--ombre-rgb) / calc(.14 * var(--halo))),
+    0 0 calc(.6em * var(--halo)) rgb(var(--lueur-rgb) / calc(.16 * var(--halo))),
+    0 0 calc(1.4em * var(--halo)) rgb(var(--lueur-rgb) / calc(.09 * var(--halo)));
+}
+/* un voile blanc serré derrière le titre, pour la lecture quand un poisson passe */
+.titre::before { content: ""; position: absolute; inset: -40% -10% -40% -6%; z-index: -1; background: radial-gradient(closest-side, #fff 50%, rgba(255,255,255,.8) 72%, rgba(255,255,255,0)); }
+/* la taille suit la longueur du titre, pour qu'il reste à gauche des formes */
+.titre[data-v="1"] { font-size: clamp(30px, 5.4vw, 100px); }
+.titre[data-v="2"] { font-size: clamp(22px, 3.7vw, 70px); }
+.titre[data-v="3"] { font-size: clamp(24px, 4.1vw, 76px); }
+.titre[data-v="4"] { font-size: clamp(26px, 4.7vw, 86px); }
+.titre.sans[data-v="5"] { font-size: clamp(40px, 7.4vw, 136px); }
+/* la lueur qui respire derrière le titre : un calque à part, pour ne pas redessiner le texte à chaque image */
+.aura { position: absolute; inset: -35% -12% -35% -8%; z-index: 1; pointer-events: none; will-change: opacity;
+  background: radial-gradient(closest-side, rgb(var(--lueur-rgb) / calc(.06 * var(--halo))), rgb(var(--lueur-rgb) / 0) 75%); }
+.titre .ligne { display: block; position: relative; z-index: 2; }
+.titre.sans { font: 600 clamp(34px, 5.4vw, 96px)/1.02 var(--sans); letter-spacing: -.035em; white-space: normal; }
+
+.l { display: inline-block; position: relative; white-space: pre; }
+.l.cache { display: none; }
+/* la tête : un carré plein, comme la tête d'un poisson (et le curseur d'un terminal) */
+.l.case { color: transparent !important; text-shadow: none; }
+.l.case::after { content: attr(data-chiffre); position: absolute; inset: .06em 0 .02em; background: var(--fond-case); color: #fff; font-size: .55em; line-height: 2.05; text-align: center; box-shadow: 0 0 calc(.4em * var(--halo)) rgb(var(--ombre-rgb) / .35); }
+.l.vif { text-shadow: 0 0 .12em var(--lueur), 0 0 .45em var(--lueur), 0 0 1em rgba(232, 55, 26, .25); }
+.titre.sans .l.case::after { inset: .12em 0 .1em; }
+
+.r-t { color: var(--t); } .r-k { color: var(--k); } .r-f { color: var(--f); } .r-v { color: var(--v); } .r-a { color: var(--a); } .r-s { color: var(--s); }
+.r-p { color: var(--p); font-weight: 400; } .r-c { color: var(--c); font-weight: 400; font-style: italic; } .r-x { color: var(--x); }
+.gras { font-weight: 800; }
+
+.curseur { display: inline-block; width: .6em; height: 1em; vertical-align: -.14em; margin-left: .04em; background: var(--curseur);
+  box-shadow: 0 0 calc(.3em * var(--halo)) rgb(var(--lueur-rgb) / .5), 0 0 calc(.9em * var(--halo)) rgb(var(--lueur-rgb) / .35); }
+.curseur.eteint { opacity: 0; }
+.curseur.tete { background: var(--tete); box-shadow: 0 0 calc(.3em * var(--halo)) rgb(var(--ombre-rgb) / .45), 0 .05em calc(.7em * var(--halo)) rgb(var(--ombre-rgb) / .3); }
+.titre.sans .curseur { height: .09em; width: .45em; vertical-align: .02em; background: var(--curseur); box-shadow: 0 0 .3em rgb(var(--lueur-rgb) / .6); }
+
+/* la traînée : des carrés posés sur la grille de l'arrière-plan, qui pâlissent */
+.poussiere { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.poussiere i { position: absolute; display: block; }
+
+.choix { position: fixed; z-index: 5; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 6px; font-size: 12px; background: #fff; border: 1px solid #c9d8f5; padding: 6px; }
+.choix[hidden] { display: none; }
+.choix .nom { padding: 0 8px; color: var(--c); }
+.choix button { font: inherit; width: 28px; height: 28px; background: #fff; border: 1px solid #ddd; cursor: pointer; color: var(--t); }
+.choix button[aria-pressed="true"] { background: var(--t); color: #fff; border-color: var(--t); }
+.choix .police, .choix .theme { width: auto; padding: 0 8px; }
+.ouvrir { left: auto; right: 16px; bottom: 64px; }
+.reglages { left: auto; right: 16px; bottom: 108px; }
+
+@media (max-width: 700px) {
+  .titre { top: auto; bottom: 14svh; transform: none; }
+  .titre[data-v="1"] { font-size: 8.2vw; } .titre[data-v="2"] { font-size: 5.7vw; } .titre[data-v="3"] { font-size: 6.2vw; } .titre[data-v="4"] { font-size: 7.2vw; }
+  .titre.sans[data-v="5"] { font-size: 13vw; }
+  .choix .nom { display: none; }
+}
