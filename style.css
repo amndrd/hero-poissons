@@ -27,3 +27,18 @@ body { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #05071c;
 .reglages input { grid-column: 1 / -1; width: 100%; accent-color: #05071c; }
 .reglages .boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .reglages button { padding: 8px 6px; }
+
+/* Le mode sombre (sombre.html) : la page noire et un panneau assorti. */
+.sombre { color-scheme: dark; }
+.sombre, .sombre body { background: #0a0a0a; }
+.sombre body { color: #e6e6e6; }
+.sombre .ouvrir, .sombre .reglages, .sombre .reglages button, .sombre .reglages select { background: #141414; border-color: #2e2e2e; }
+.sombre .ouvrir:hover, .sombre .reglages button:hover { border-color: #6ea2f8; }
+.sombre .ouvrir:focus-visible, .sombre .reglages :focus-visible { outline-color: #6ea2f8; }
+.sombre .reglages output { color: #8fb6ff; }
+.sombre .reglages input { accent-color: #6ea2f8; }
+
+/* Le titre en pixels (titre-pixels.html) : son panneau à droite, et le vrai titre caché, lu par les lecteurs d'écran. */
+.titre-ouvrir { left: auto; right: 16px; }
+.titre-reglages { left: auto; right: 16px; }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

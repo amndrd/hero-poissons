@@ -30,6 +30,7 @@ export class Matiere {
     this.forme = forme; const n = forme.n;
     for (const k of ['x', 'y', 'vx', 'vy', 'age', 'px', 'py', 'retard', 'dx', 'dy', 'vu']) this[k] = new Float32Array(n);
     this.hasard = Float32Array.from({ length: n }, () => Math.random()); this.naissance = null; this.efface = 0;
+    this.sortie = null; // la naissance à rejouer à l'envers pour retourner au blanc (sinon tout pâlit ensemble)
   }
   // Tout est déjà en place.
   remplir() {
@@ -77,8 +78,9 @@ export class Matiere {
     const parCase = nait ? nait.cases : efface > 0;
     depot.lire((k, v, c, accent) => {
       if (parCase) {                            // la case s'allume à son tour ; à la fin, toutes pâlissent ensemble, à peine décalées : le carré, puis le chiffre, puis le blanc
-        const s = nait ? lisse((this.a * 1.32 - hasardCase(k)) / 0.32) : lisse((1 - efface) * 1.25 - hasardCase(k) * 0.25); if (s < 0.02) return;
-        v *= s; c = Math.min(1, c + (1 - s) * eclat);
+        const envers = !nait && this.sortie?.cases; // les cases s'éteignent dans l'ordre inverse de leur arrivée
+        const s = nait ? lisse((this.a * 1.32 - hasardCase(k)) / 0.32) : envers ? lisse(((1 - efface) * 1.32 - hasardCase(k)) / 0.32) : lisse((1 - efface) * 1.25 - hasardCase(k) * 0.25); if (s < 0.02) return;
+        v *= s; c = Math.min(1, c + (1 - s) * (envers ? this.sortie.eclat : eclat));
       }
       f(k, v, c, accent);
     });

@@ -14,7 +14,9 @@ node serveur.mjs
 
 Puis ouvrir http://localhost:4321. La page se recharge toute seule quand un fichier change.
 
-- **`index.html`** : l'arrière-plan seul. Le bouton « Réglages » ouvre le panneau : nombre de poissons, vitesse, taille des carrés, traînée, halo, signes, scène, durées. En haut du panneau, on choisit « Version 1 » ou « Version 2 ». La touche H cache ou montre le bouton.
+- **`index.html`** : l'arrière-plan seul. Le bouton « Réglages » ouvre le panneau : nombre de poissons, vitesse, taille des carrés, traînée, halo, signes, scène, durées. En haut du panneau, on choisit « Version 1 » ou « Version 2 ». La case « Un seul élément à la fois » fait sortir tous les poissons pendant les méduses et le papillon. « Entre deux designs » choisit si la matière se transforme d'une forme à l'autre ou si chaque design sort du blanc et y retourne. La « Version 3 » réunit ces choix ; l'adresse `?version=3` l'ouvre directement. La touche H cache ou montre le bouton.
+- **`sombre.html`** : le même arrière-plan sur une page noire (`#0a0a0a`). La matière s'allume au lieu de foncer : les poissons en bleu, les méduses en vert, le papillon en orange, chacun avec un halo de sa couleur.
+- **`titre-pixels.html`** : le titre fait des carrés de la grille, noirs sur le blanc. Avec `?sombre` dans l'adresse, la page est noire et le titre blanc ; `?version=4` donne le fond choisi avec ce titre (Version 4 : les méduses seules, plus à droite). Dès qu'on touche un réglage, la version disparaît de l'adresse, et la page rechargée garde le réglage. Le bouton « Titre » ouvre son panneau : phrase, apparition (sept façons), dessin des carrés, ce qu'il fait ensuite, position, police, taille, lignes, hauteur, graisse, opacité, halo, durée, étincelle, ombre portée, fond effacé autour des lettres. Les poissons contournent le titre au lieu de passer derrière ; une case du panneau le désactive. La touche R rejoue l'apparition. Les polices viennent de Google Fonts.
 - **`titres.html`** : l'arrière-plan avec le titre. Les touches 1 à 5 changent de titre, C de couleurs, F de police, et H montre les outils.
 
 ## Le titre
@@ -38,13 +40,14 @@ Ses couleurs viennent de thèmes d'éditeur de code clairs, sans le bleu des poi
 | `js/fluide.js` | Le courant d'eau simulé, sur le processeur graphique. |
 | `js/poissons.js` | Les poissons : un trajet et une traînée de carrés. |
 | `js/rendu.js` | Le dessin des carrés et des chiffres sur la grille, avec le halo. |
-| `js/scene.js` | L'enchaînement : poissons, trois méduses, papillon, puis le blanc. |
+| `js/scene.js` | L'enchaînement : poissons, trois méduses, papillon, puis le blanc. Avec « chacun sort du blanc », le réglage « Enchaînement des designs » fait arriver le suivant pendant que le précédent s'en va (0 : il attend que la page soit vide). |
 | `js/matiere.js` | La matière qui passe des poissons à une forme. |
 | `js/forme.js`, `js/mue.js` | Ce que les formes ont en commun, et le passage d'une forme à l'autre. |
 | `js/meduse.js`, `js/papillon.js` | Les formes. Elles ne dessinent rien : elles disent où va chaque grain. |
 | `js/naissances.js` | Les façons dont une forme apparaît depuis le blanc. |
 | `js/reperes.js` | Les cadres et les mesures qui suivent quelques poissons. |
-| `js/reglages.js` | Les réglages, le panneau, et les versions enregistrées. |
+| `js/reglages.js` | Les réglages, le panneau, les versions enregistrées, et les deux thèmes (clair et sombre). |
+| `js/lettres.js` | Le titre en pixels : ses lettres en carrés, ses apparitions, son panneau. |
 | `js/titres.js`, `titres.css` | Le titre, ses effets et ses palettes. |
 | `serveur.mjs` | Le petit serveur local. |
 

@@ -37,7 +37,8 @@ const TRONC = 4; // les groupes : 0 et 1 = ailes du fond (arrière, avant), 2 et
 
 export class Papillon extends Forme {
   constructor(W, H, r, echelle, place, hauteur) {
-    const serre = W < 50, large = Math.min(W * (serre ? 0.82 : 0.52), H * 0.86) * (serre ? 1 : r.tailleForme / 0.55 * 0.8) * echelle; super(large * 0.2);
+    // Jamais plus de 64 % de la hauteur : en volant, il monte et descend, et il doit rester dans le cadre.
+    const serre = W < 50, large = Math.min(Math.min(W * (serre ? 0.82 : 0.52), H * 0.86) * (serre ? 1 : r.tailleForme / 0.55 * 0.8) * echelle, H * 0.64); super(large * 0.2);
     this.W = W; this.H = H; this.u = large / 480; // une unité de dessin, en cases
     this.accent = 1; this.bas = 0; this.ampleur = 2.2; this.net = true;
     const m = large * 0.5 + 1; this.ancreX = serre ? W * 0.5 : Math.min(W - m, Math.max(m, W * place)); this.ancreY = H * hauteur;
@@ -150,15 +151,15 @@ export class Papillon extends Forme {
     }
     for (let i = 0; i < this.n; i++) {
       const k = ou[i]; if (k < 0 || !vif[i]) { this.force[i] = 0; continue; }
-      this.force[i] = -Math.log(1 - (this.col[k] ? 0.55 : this.ton[k])) / 0.085 / this.nb[k]; this.teinte[i] = this.col[k];
+      this.force[i] = -Math.log(1 - (this.col[k] ? 0.55 : this.ton[k])) / 0.085 / this.nb[k]; this.teinte[i] = 1; // tout le papillon prend sa couleur ; les éclats restent des points vifs
     }
   }
-  // Les gouttes que les ailes laissent derrière elles, comme les poissons.
+  // Les gouttes que les ailes laissent derrière elles, comme les poissons, mais à la couleur du papillon.
   semer(goutte, quantite) {
     const { tx, ty, av, vif, n } = this;
     for (let i = 0; i < n; i++) {
       const dx = tx[i] - av[i * 2], dy = ty[i] - av[i * 2 + 1], pas = Math.hypot(dx, dy); av[i * 2] = tx[i]; av[i * 2 + 1] = ty[i];
-      if (vif[i] > 0.4 && pas < 4 && Math.random() < pas * 0.16 * quantite) goutte(tx[i] - dx + Math.random() - 0.5, ty[i] - dy + Math.random() - 0.5, 0.3 + Math.random() * 0.4, 0.04 - 0.07 * Math.log(1 - Math.random() * 0.97));
+      if (vif[i] > 0.4 && pas < 4 && Math.random() < pas * 0.16 * quantite) goutte(tx[i] - dx + Math.random() - 0.5, ty[i] - dy + Math.random() - 0.5, 0.3 + Math.random() * 0.4, 0.04 - 0.07 * Math.log(1 - Math.random() * 0.97), 1, this.accent);
     }
   }
 }

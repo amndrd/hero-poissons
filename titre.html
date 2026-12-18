@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero : un titre simple</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="titre.css">
+</head>
+<body>
+<section class="hero">
+  <canvas id="eau" aria-hidden="true"></canvas>
+  <canvas id="reperes" aria-hidden="true"></canvas>
+  <canvas id="encre" aria-hidden="true"></canvas>
+  <h1 class="titre" lang="en"></h1>
+</section>
+
+<!-- outils de comparaison, cachés : touche H pour les montrer -->
+<div class="choix" role="group" aria-label="Propositions" hidden>
+  <span class="nom"></span>
+  <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button>
+  <button type="button" class="phrase" title="Changer de phrase (touche T)">Phrase</button>
+</div>
+<button id="ouvrir" class="ouvrir" type="button" aria-expanded="false" aria-controls="reglages" hidden>Réglages</button>
+<form id="reglages" class="reglages" hidden></form>
+
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/titre.js"></script>
+</body>
+</html>

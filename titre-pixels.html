@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero : le titre en pixels</title>
+<!-- ?sombre dans l'adresse : la page noire, le titre blanc -->
+<script>if (new URLSearchParams(location.search).has('sombre')) document.documentElement.classList.add('sombre');</script>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@300..800&family=Instrument+Serif&family=Pixelify+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section class="hero">
+  <canvas id="eau" aria-hidden="true"></canvas>
+  <canvas id="reperes" aria-hidden="true"></canvas>
+  <!-- le vrai titre, pour les lecteurs d'écran et les moteurs de recherche ; on voit ses carrés dans la grille -->
+  <h1 id="titre-pixels" class="lecteur" lang="en"></h1>
+</section>
+
+<button id="ouvrir" class="ouvrir" type="button" aria-expanded="false" aria-controls="reglages">Réglages du fond</button>
+<form id="reglages" class="reglages" hidden></form>
+<button id="titre-ouvrir" class="ouvrir titre-ouvrir" type="button" aria-expanded="false" aria-controls="titre-reglages">Titre</button>
+<form id="titre-reglages" class="reglages titre-reglages" hidden></form>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

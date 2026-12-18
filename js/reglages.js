@@ -14,10 +14,13 @@ export const DEFAUTS = {
   signes: 'chiffres', // chiffres | binaire | code
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
+  seul: true,       // un seul élément à la fois : pendant les formes, tous les poissons quittent l'écran et ne reviennent qu'à la fin
   scene: 'boucle',  // boucle | poissons | meduse | papillon
   apparition: 'fusion', // melange, ou une seule façon (voir naissances.js)
+  passage: 'mue',   // entre deux designs : mue (la matière passe de l'un à l'autre) | blanc (chacun sort du blanc et y retourne)
   dureePoissons: 7, // secondes de nage entre deux formes
   dureeForme: 8,    // secondes de vie de chaque design, entre deux transformations
+  enchainement: 0.65, // avec « chacun sort du blanc » : 0 = le suivant attend que la page soit vide ; 1 = il arrive dès que le précédent commence à partir
   nombre: 3,        // méduses en même temps (une seule sur un écran étroit)
   tailleForme: 0.55,
   place: 0.82,      // 0 = à gauche, 1 = à droite
@@ -28,6 +31,11 @@ export const VERSIONS = [
   ['1', 'Version 1 : la base', { ...DEFAUTS }],
   // enregistrée le 17 décembre 2026, pour retravailler le design plus tard
   ['2', 'Version 2', { poissons: 8, vitesse: 0.95, taille: 1.2, carre: 8, trainee: 1.4, courant: 1, halo: 1.5, style: 'sans', signes: 'chiffres', memoire: 0.4, reperes: false, scene: 'meduse', apparition: 'fusion', dureePoissons: 7, dureeForme: 8, nombre: 3, tailleForme: 0.55, place: 0.77 }],
+  // 18 décembre 2026, à tester : les réglages de l'utilisateur, un seul design à la fois, plus grand, qui sort du blanc pixel par pixel et y retourne
+  ['3', 'Version 3 : un design à la fois, sorti du blanc', { poissons: 8, vitesse: 0.95, taille: 1.2, carre: 8, trainee: 1.4, courant: 1, halo: 1.5, style: 'sans', signes: 'chiffres', memoire: 0.4, reperes: false, seul: true, scene: 'boucle', apparition: 'chiffres', passage: 'blanc', dureePoissons: 7, dureeForme: 8, enchainement: 0, nombre: 3, tailleForme: 0.7, place: 0.75 }],
+  // 18 décembre 2026, choisie par l'utilisateur avec le titre en pixels (titre-pixels.html?version=4) : les méduses seules, plus à droite.
+  // Puis, à sa demande, les designs s'enchaînent : le suivant arrive pendant que le précédent s'en va.
+  ['4', 'Version 4 : avec le titre en pixels', { poissons: 8, vitesse: 0.95, taille: 1.2, carre: 8, trainee: 1.4, courant: 1, halo: 1.5, style: 'sans', signes: 'chiffres', memoire: 0.4, reperes: false, seul: true, scene: 'meduse', apparition: 'chiffres', passage: 'blanc', dureePoissons: 7, dureeForme: 8, enchainement: 0.65, nombre: 3, tailleForme: 0.7, place: 0.85 }],
 ];
 
 // Du blanc au noir : la couleur d'une case selon la quantité de matière (0 à 1).
@@ -50,6 +58,42 @@ export const ACCENTS = [
     [0.56, '#f97a0c'], [0.70, '#b84305'], [0.83, '#3f1a2a'], [0.94, '#0c0512'], [1.00, '#000000']] },
 ];
 
+// Les deux thèmes. Clair : la matière fonce sur la page blanche. Sombre : la même matière s’allume sur une page noire,
+// en bleu pour les poissons, en vert pour les méduses, en orange pour le papillon. ombre : le halo autour des poissons, ajouté à la page.
+// signe : le chiffre posé sur un carré plein. reperes : les cadres et mesures.
+// encre : le titre en pixels (titre-pixels.html), du blanc au noir sans aucune teinte. haloTexte : son halo, ajouté à la page.
+export const CLAIR = {
+  papier: '#ffffff', couleurs: COULEURS, etincelle: ETINCELLE, accents: ACCENTS,
+  encre: [[0.00, '#ffffff'], [0.18, '#ececef'], [0.40, '#b4b4bc'], [0.62, '#62626c'], [0.80, '#222228'], [0.92, '#0c0c10'], [1.00, '#050507']],
+  haloTexte: [-0.34, -0.34, -0.32],
+  ombre: [-0.30, -0.33, -0.32], signe: [0.86, 0.93, 1.00],
+  reperes: { trait: 'rgba(5, 7, 28, .55)', lien: 'rgba(5, 7, 28, .28)', etiquette: '#fff', texte: '#05071c' },
+};
+export const SOMBRE = {
+  sombre: true, papier: '#0a0a0a',
+  // Les poissons restent bleus : ils ne montent jamais jusqu'au blanc, la tête est le bleu le plus clair, la queue plus profonde.
+  // Le bas du dégradé est relevé, pour que le sillage reste visible sur le noir.
+  couleurs: [
+    [0.00, '#0a0a0a'], [0.10, '#0c1738'], [0.24, '#12296b'], [0.40, '#1a42a8'],
+    [0.56, '#2256d2'], [0.70, '#2e6cee'], [0.83, '#4a87ff'], [0.94, '#74a7ff'], [1.00, '#a4c6ff']],
+  etincelle: [[0.00, '#0a0a0a'], [0.30, '#5c0a00'], [0.55, '#e8371a'], [0.80, '#ff9a1f'], [1.00, '#ffdc55']],
+  accents: [
+    { nom: 'méduse', lueur: [0.02, 0.13, 0.10], degrade: [
+      [0.00, '#0a0a0a'], [0.10, '#041a1a'], [0.24, '#06403a'], [0.40, '#0a7d5c'],
+      [0.56, '#16b877'], [0.70, '#5fe3a2'], [0.83, '#bdf7d8'], [0.94, '#effff6'], [1.00, '#ffffff']] },
+    // Le papillon : de l'orange brûlé à l'or.
+    { nom: 'papillon', lueur: [0.16, 0.08, 0.02], degrade: [
+      [0.00, '#0a0a0a'], [0.10, '#1c0d06'], [0.24, '#4d1e08'], [0.40, '#a4410c'],
+      [0.56, '#e8650f'], [0.70, '#ff8a1f'], [0.83, '#ffa940'], [0.94, '#ffc566'], [1.00, '#ffd98a']] },
+  ],
+  // Le halo des poissons devient une lueur bleue, assez forte pour leur donner du volume, comme l'ombre sur le blanc.
+  ombre: [0.05, 0.12, 0.34], signe: [0.03, 0.04, 0.10],
+  // Le titre devient blanc, avec une lueur grise.
+  encre: [[0.00, '#0a0a0a'], [0.18, '#1c1c1e'], [0.40, '#4a4a4f'], [0.62, '#9a9aa2'], [0.80, '#dcdce2'], [0.92, '#f5f5f7'], [1.00, '#ffffff']],
+  haloTexte: [0.15, 0.15, 0.16],
+  reperes: { trait: 'rgba(230, 236, 255, .5)', lien: 'rgba(230, 236, 255, .24)', etiquette: '#0a0a0a', texte: '#e6ecff' },
+};
+
 const CHAMPS = [
   ['poissons', 'Poissons', 1, 40, 1, v => v],
   ['vitesse', 'Vitesse', 0.1, 1.5, 0.05, v => Math.round(v * 100) + ' %'],
@@ -64,10 +108,12 @@ const CHAMPS = [
   ['place', 'Place des formes', 0.15, 0.85, 0.01, v => Math.round(v * 100) + ' %'],
   ['dureeForme', 'Durée de chaque design', 3, 40, 1, v => v + ' s'],
   ['dureePoissons', 'Poissons seuls', 2, 40, 1, v => v + ' s'],
+  ['enchainement', 'Enchaînement des designs', 0, 1, 0.05, v => (v ? Math.round(v * 100) + ' %' : 'avec un blanc')],
 ];
 const CHOIX = [
   ['scene', 'Scène', [['boucle', 'Le cycle complet'], ['poissons', 'Les poissons seulement'], ['meduse', 'La méduse seulement'], ['papillon', 'Le papillon seulement']]],
   ['apparition', 'Apparition', [['melange', 'Mélange : fusion et blanc'], ...Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])]],
+  ['passage', 'Entre deux designs', [['mue', 'La matière se transforme'], ['blanc', 'Chacun sort du blanc et y retourne']]],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
   ['signes', 'Caractères', [['chiffres', '0 à 9'], ['binaire', '0 et 1'], ['code', 'Chiffres et code']]],
 ];
@@ -78,6 +124,9 @@ export function chargerReglages() {
     const { naissance, plongees, rendu, ...r } = JSON.parse(localStorage.getItem(CLE) || '{}'); // naissance, plongees et rendu : anciens réglages
     if (rendu) delete r.signes;
     if (r.version !== DEFAUTS.version) for (const cle of ['apparition', 'scene', 'dureeForme', 'dureePoissons']) delete r[cle];
+    // ?version=3 dans l'adresse : ouvre une version enregistrée, sans toucher aux réglages gardés.
+    const demande = VERSIONS.find(([cle]) => cle === new URLSearchParams(location.search).get('version'));
+    if (demande) return { ...DEFAUTS, ...demande[2], version: DEFAUTS.version };
     return { ...DEFAUTS, ...r, version: DEFAUTS.version };
   }
   catch { return { ...DEFAUTS }; }
@@ -95,12 +144,12 @@ export function monterPanneau(r, surChangement) {
     const afficher = () => { select.value = r[cle]; };
     label.append(select); form.append(label); maj.push(afficher); afficher();
   }
-  {
+  for (const [cle, nom] of [['seul', 'Un seul élément à la fois'], ['reperes', 'Cadres et mesures']]) {
     const label = document.createElement('label'); label.className = 'case';
     const input = Object.assign(document.createElement('input'), { type: 'checkbox' });
-    input.addEventListener('change', () => { r.reperes = input.checked; sauver(); surChangement('reperes'); });
-    const afficher = () => { input.checked = r.reperes; };
-    label.append(input, 'Cadres et mesures'); form.append(label); maj.push(afficher); afficher();
+    input.addEventListener('change', () => { r[cle] = input.checked; sauver(); surChangement(cle); });
+    const afficher = () => { input.checked = r[cle]; };
+    label.append(input, nom); form.append(label); maj.push(afficher); afficher();
   }
   for (const [cle, nom, min, max, pas, ecrire] of CHAMPS) {
     const label = document.createElement('label');
@@ -146,5 +195,9 @@ export function monterPanneau(r, surChangement) {
   addEventListener('keydown', e => {
     if (e.key === 'h' && !e.metaKey && !e.ctrlKey) { form.hidden = true; bouton.hidden = !bouton.hidden; bouton.setAttribute('aria-expanded', 'false'); }
   });
-  function sauver() { try { localStorage.setItem(CLE, JSON.stringify(r)); } catch {} }
+  function sauver() {
+    try { localStorage.setItem(CLE, JSON.stringify(r)); } catch {}
+    // Un réglage touché : l'adresse ne force plus la version (?version=4), pour que la page rechargée garde ce qu'on vient de choisir.
+    const u = new URL(location.href); if (u.searchParams.has('version')) { u.searchParams.delete('version'); history.replaceState(null, '', u); }
+  }
 }

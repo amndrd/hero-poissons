@@ -31,10 +31,11 @@ export class Poisson {
   longueur(r) { return 7 * this.gabarit * r.taille * (0.15 + 0.85 * this.masse); }
   largeur(r) { return 0.62 * this.gabarit * r.taille * this.masse; }
 
-  avancer(dt, W, H, autres, zones) {
+  avancer(dt, W, H, autres, zones, obstacles = []) {
     if (this.fige) { this.elan += (0.1 - this.elan) * dt * 7; return this.nager(dt); } // il fond sur place
     if (this.cible) return this.rejoindre(dt, this.cible);
-    if (this.sortie && (this.sortie.attente -= dt) < 0) return this.sortir(dt, W, H);
+    if (this.sortie && (this.sortie.attente -= dt) < 0) return this.sortir(dt, W, H, obstacles, zones);
+    if (this.passage) return this.traverser(dt, obstacles);
     // Il change de direction d'un coup sec, tous les 12 à 45 carrés.
     const { route } = this, vers = route && Math.atan2(route.y - this.y, route.x - this.x);
     if (this.reste <= 0 && route) {
@@ -58,13 +59,53 @@ export class Poisson {
       const dx = this.x - o.x, dy = this.y - o.y;
       if (dx * dx + dy * dy < 9) this.but += ecart(Math.atan2(dy, dx), this.but) * dt * 6;
     }
-    // Il contourne les formes par le côté, sans s'arrêter.
-    for (const z of zones) {
-      if (z.acte === this.acte) continue;
-      const dx = this.x - z.x, dy = this.y - z.y, d = Math.hypot(dx, dy);
-      if (d < z.rayon) this.but += ecart(Math.atan2(dy, dx), this.but) * Math.min(1, dt * 22 * (1.15 - d / z.rayon));
+    this.contourner(dt, zones);
+    this.eviter(dt, obstacles);
+    const pas = this.nager(dt); this.butee(obstacles); return pas;
+  }
+  // Les obstacles (le titre) : des rectangles que le poisson contourne, sans jamais passer dessous.
+  // Il regarde loin devant dans la direction voulue ; si elle mène dedans, il prend la direction libre la plus proche,
+  // toujours du même côté tant qu'il longe l'obstacle. Pour un grand virage, il tourne par le côté qui ne traverse pas l'obstacle.
+  // S'il se trouve dedans (au début), il en sort par le bord le plus proche.
+  eviter(dt, obstacles) {
+    if (!obstacles.length) return;
+    const o = obstacles.find(o => this.x > o.x0 && this.x < o.x1 && this.y > o.y0 && this.y < o.y1);
+    if (o) {
+      const bords = [[this.x - o.x0, Math.PI], [o.x1 - this.x, 0], [this.y - o.y0, -Math.PI / 2], [o.y1 - this.y, Math.PI / 2]].sort((a, b) => a[0] - b[0]);
+      this.but = bords[0][1]; this.elan = Math.max(this.elan, 1.2); return;
     }
-    return this.nager(dt);
+    // On regarde devant avec 1 case de plus que l'obstacle, plus ou moins loin selon le poisson : certains tournent tard et frôlent les lettres.
+    const dans = (x, y) => obstacles.some(o => x > o.x0 - 1 && x < o.x1 + 1 && y > o.y0 - 1 && y < o.y1 + 1);
+    const prudence = this.prudence ??= alea(10, 19);
+    const libre = (a, loin = prudence) => { const c = Math.cos(a), s = Math.sin(a); for (let d = 2; d <= loin; d += 3) if (dans(this.x + c * d, this.y + s * d)) return false; return true; };
+    if (!libre(this.cap, 8)) this.elan += (0.55 - this.elan) * Math.min(1, dt * 8); // juste devant, c'est bouché : il ralentit pour tourner plus court
+    if ((this.longe = Math.max(0, (this.longe || 0) - dt)) === 0) this.sens = 0;
+    if (!libre(this.but)) for (let k = 1; k <= 17; k++) {
+      const a = this.but + k * 0.18, b = this.but - k * 0.18, la = libre(a), lb = libre(b);
+      if (!la && !lb) continue;
+      const sens = la && lb ? this.sens || (Math.abs(ecart(a, this.cap)) < Math.abs(ecart(b, this.cap)) ? 1 : -1) : la ? 1 : -1;
+      this.but = sens > 0 ? a : b; this.sens = sens; this.longe = 0.6; break;
+    }
+    // Le virage : par le plus court, sauf s'il passe par l'obstacle ; alors par l'autre côté, un morceau à la fois.
+    const tour = ecart(this.but, this.cap);
+    if (Math.abs(tour) > 0.5) for (let k = 1; k <= 5; k++) if (!libre(this.cap + tour * k / 6, 9)) {
+      const autre = -Math.sign(tour); let ok = true; for (let q = 1; q <= 4; q++) if (!libre(this.cap + autre * q * 0.32, 9)) ok = false;
+      if (ok) this.but = this.cap + autre * 1.3; break;
+    }
+  }
+  // Garde-fou : la tête n'entre jamais dans le trou autour des lettres ; si elle y arrive, elle est posée sur le bord et le longe.
+  // Un poisson qui y était déjà quand le titre est apparu n'est pas déplacé : il en sort en nageant (voir eviter).
+  butee(obstacles) {
+    if (!obstacles.length) { this.horsTrou = false; return; } // sans titre, on ne sait pas encore de quel côté il sera
+    let dedans = false;
+    for (const o of obstacles) {
+      const x0 = o.x0 + 1, x1 = o.x1 - 1, y0 = o.y0 + 1, y1 = o.y1 - 1;
+      if (!(this.x > x0 && this.x < x1 && this.y > y0 && this.y < y1)) continue;
+      if (!this.horsTrou) { dedans = true; continue; }
+      const bords = [[this.x - x0, 'x', x0], [x1 - this.x, 'x', x1], [this.y - y0, 'y', y0], [y1 - this.y, 'y', y1]].sort((a, b) => a[0] - b[0]);
+      this[bords[0][1]] = bords[0][2]; this.chemin[0] = this.x; this.chemin[1] = this.y;
+    }
+    this.horsTrou = !dedans;
   }
   // Il va fondre dans un autre poisson : les deux arrivent au même endroit, au même moment (dans « temps » secondes).
   // S'il est trop près, il prend un chemin plus courbe au lieu de s'arrêter.
@@ -77,10 +118,51 @@ export class Poisson {
   // Il revient dans le cadre par un bord.
   rentrer(x, y, cap) { this.poser(x, y, cap); this.masse = 1; this.elan = 1; }
   // Il file tout droit hors du cadre, en ondulant ; une fois dehors, on ne le dessine plus.
-  sortir(dt, W, H) {
+  // Si le titre barre le bord prévu, il prend le bord libre le plus proche.
+  // Il passe entre les mots : il rejoint l'entrée d'un couloir sans lettre, au-dessus (ou au-dessous) du titre, puis le suit tout droit.
+  // Dans le couloir, le titre ne l'arrête plus ; s'il n'y arrive pas en 4 s, il renonce.
+  traverser(dt, obstacles) {
+    const t = this.passage, entree = t.sens > 0 ? t.y0 - 9 : t.y1 + 9, sorti = t.sens > 0 ? this.y > t.y1 + 4 : this.y < t.y0 - 4;
+    if (!t.dedans) {
+      const proche = Math.abs(this.x - t.x) < 2.5 && (t.sens > 0 ? this.y > entree - 2 : this.y < entree + 2);
+      if (proche && Math.abs(ecart(this.cap, t.sens * Math.PI / 2)) < 0.6) t.dedans = true;
+      else if ((t.temps -= dt) < 0 || (t.sens > 0 ? this.y > t.y0 - 2 : this.y < t.y1 + 2)) { this.passage = null; this.eviter(dt, obstacles); const pas = this.nager(dt); this.butee(obstacles); return pas; }
+    }
+    // Avant le couloir, il vise un point plus haut que l'entrée, pour y arriver déjà tourné vers le bas ; dedans, il corrige sa ligne.
+    const [vx, vy] = t.dedans ? [t.x + (t.x - this.x) * 2, this.y + t.sens * 8] : [t.x, (Math.abs(this.x - t.x) > 4 ? entree - t.sens * 4 : this.y + t.sens * 6)];
+    this.but = Math.atan2(vy - this.y, vx - this.x); this.elan += (0.95 - this.elan) * Math.min(1, dt * 4);
+    if (!t.dedans) this.eviter(dt, obstacles);
+    if (t.dedans && sorti) this.passage = null;
+    const pas = this.nager(dt); if (!t.dedans) this.butee(obstacles); return pas;
+  }
+  // Il contourne les formes par le côté, sans s'arrêter.
+  contourner(dt, zones, force = 22) {
+    for (const z of zones) {
+      if (z.acte === this.acte) continue;
+      const dx = this.x - z.x, dy = this.y - z.y, d = Math.hypot(dx, dy);
+      if (d < z.rayon) this.but += ecart(Math.atan2(dy, dx), this.but) * Math.min(1, dt * force * (1.15 - d / z.rayon));
+    }
+  }
+  sortir(dt, W, H, obstacles = [], zones = []) {
+    if (obstacles.length && !this.voie(this.sortie.cap, obstacles, W, H)) {
+      const libre = [[0, W - this.x], [Math.PI / 2, H - this.y], [Math.PI, this.x], [-Math.PI / 2, this.y]].filter(([a]) => this.voie(a, obstacles, W, H)).sort((a, b) => a[1] - b[1])[0];
+      if (libre) this.sortie.cap = libre[0];
+    }
     this.but = this.sortie.cap + Math.sin(this.phase * 0.16) * 0.35; this.elan += (1.15 - this.elan) * dt * 5;
+    this.contourner(dt, zones, 60); // le design suivant peut déjà sortir du blanc : il passe à côté, pas à travers
+    this.eviter(dt, obstacles);
     if (this.x < -DEHORS || this.y < -DEHORS || this.x > W + DEHORS || this.y > H + DEHORS) { this.cache = true; this.sortie = null; }
-    return this.nager(dt);
+    const pas = this.nager(dt); this.butee(obstacles); return pas;
+  }
+  // Tout droit dans la direction a, atteint-il le bord de l'écran sans passer par un obstacle ?
+  voie(a, obstacles, W, H) {
+    const c = Math.cos(a), s = Math.sin(a);
+    for (let d = 4; d < 2000; d += 4) {
+      const x = this.x + c * d, y = this.y + s * d;
+      if (x < -2 || y < -2 || x > W + 2 || y > H + 2) return true;
+      if (obstacles.some(o => x > o.x0 - 3 && x < o.x1 + 3 && y > o.y0 - 3 && y < o.y1 + 3)) return false;
+    }
+    return true;
   }
   // Déplace tout le corps d'un bloc.
   glisser(dx, dy) { this.x += dx; this.y += dy; for (let k = 0; k < this.chemin.length; k += 2) { this.chemin[k] += dx; this.chemin[k + 1] += dy; } }
