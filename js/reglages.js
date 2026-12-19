@@ -15,7 +15,7 @@ export const DEFAUTS = {
   memoire: 0.4,     // durée des chiffres laissés derrière les poissons
   reperes: false,   // cadres et mesures, comme sur la méduse
   seul: true,       // un seul élément à la fois : pendant les formes, tous les poissons quittent l'écran et ne reviennent qu'à la fin
-  scene: 'boucle',  // boucle | poissons | meduse | papillon
+  scene: 'boucle',  // boucle | poissons | meduse | papillon | fleur
   apparition: 'fusion', // melange, ou une seule façon (voir naissances.js)
   passage: 'mue',   // entre deux designs : mue (la matière passe de l'un à l'autre) | blanc (chacun sort du blanc et y retourne)
   dureePoissons: 7, // secondes de nage entre deux formes
@@ -56,15 +56,20 @@ export const ACCENTS = [
   { nom: 'papillon', lueur: [1.00, 0.955, 0.89], degrade: [
     [0.00, '#ffffff'], [0.10, '#fff4e2'], [0.24, '#ffd9a3'], [0.40, '#ffac4d'],
     [0.56, '#f97a0c'], [0.70, '#b84305'], [0.83, '#3f1a2a'], [0.94, '#0c0512'], [1.00, '#000000']] },
+  { nom: 'fleur', lueur: [0.99, 0.92, 0.95], degrade: [
+    [0.00, '#ffffff'], [0.10, '#fff0f5'], [0.24, '#fcc8dc'], [0.40, '#f68ab2'],
+    [0.56, '#e04a87'], [0.70, '#a8235c'], [0.83, '#4a0f2e'], [0.94, '#12040b'], [1.00, '#000000']] },
 ];
 
 // Les deux thèmes. Clair : la matière fonce sur la page blanche. Sombre : la même matière s’allume sur une page noire,
 // en bleu pour les poissons, en vert pour les méduses, en orange pour le papillon. ombre : le halo autour des poissons, ajouté à la page.
 // signe : le chiffre posé sur un carré plein. reperes : les cadres et mesures.
 // encre : le titre en pixels (titre-pixels.html), du blanc au noir sans aucune teinte. haloTexte : son halo, ajouté à la page.
+// lumiere : la couleur « lumière » de la souris dans fonds.html (rang ACCENTS.length + 1).
 export const CLAIR = {
   papier: '#ffffff', couleurs: COULEURS, etincelle: ETINCELLE, accents: ACCENTS,
   encre: [[0.00, '#ffffff'], [0.18, '#ececef'], [0.40, '#b4b4bc'], [0.62, '#62626c'], [0.80, '#222228'], [0.92, '#0c0c10'], [1.00, '#050507']],
+  lumiere: [[0.00, '#ffffff'], [0.10, '#fffaf0'], [0.24, '#ffefc9'], [0.40, '#ffd98a'], [0.56, '#f0b33f'], [0.70, '#b97a17'], [0.83, '#5a3a0c'], [0.94, '#1a1005'], [1.00, '#000000']],
   haloTexte: [-0.34, -0.34, -0.32],
   ombre: [-0.30, -0.33, -0.32], signe: [0.86, 0.93, 1.00],
   reperes: { trait: 'rgba(5, 7, 28, .55)', lien: 'rgba(5, 7, 28, .28)', etiquette: '#fff', texte: '#05071c' },
@@ -85,11 +90,17 @@ export const SOMBRE = {
     { nom: 'papillon', lueur: [0.16, 0.08, 0.02], degrade: [
       [0.00, '#0a0a0a'], [0.10, '#1c0d06'], [0.24, '#4d1e08'], [0.40, '#a4410c'],
       [0.56, '#e8650f'], [0.70, '#ff8a1f'], [0.83, '#ffa940'], [0.94, '#ffc566'], [1.00, '#ffd98a']] },
+    // La fleur : du rose profond au rose pâle, presque blanc au bord des pétales éclairés.
+    { nom: 'fleur', lueur: [0.13, 0.03, 0.08], degrade: [
+      [0.00, '#0a0a0a'], [0.10, '#1c0712'], [0.24, '#4a0f2c'], [0.40, '#99205a'],
+      [0.56, '#d9437f'], [0.70, '#f272a2'], [0.83, '#fba8c6'], [0.94, '#ffdbe8'], [1.00, '#fff5f9']] },
   ],
   // Le halo des poissons devient une lueur bleue, assez forte pour leur donner du volume, comme l'ombre sur le blanc.
   ombre: [0.05, 0.12, 0.34], signe: [0.03, 0.04, 0.10],
   // Le titre devient blanc, avec une lueur grise.
   encre: [[0.00, '#0a0a0a'], [0.18, '#1c1c1e'], [0.40, '#4a4a4f'], [0.62, '#9a9aa2'], [0.80, '#dcdce2'], [0.92, '#f5f5f7'], [1.00, '#ffffff']],
+  // La lumière de la souris (fonds.html) : de l'ambre sombre à l'or, puis à un blanc chaud.
+  lumiere: [[0.00, '#0a0a0a'], [0.10, '#1a1206'], [0.24, '#3d2a0c'], [0.40, '#8a6420'], [0.56, '#d9a845'], [0.70, '#ffd27a'], [0.83, '#ffe9b8'], [0.94, '#fff7e6'], [1.00, '#ffffff']],
   haloTexte: [0.15, 0.15, 0.16],
   reperes: { trait: 'rgba(230, 236, 255, .5)', lien: 'rgba(230, 236, 255, .24)', etiquette: '#0a0a0a', texte: '#e6ecff' },
 };
@@ -111,7 +122,7 @@ const CHAMPS = [
   ['enchainement', 'Enchaînement des designs', 0, 1, 0.05, v => (v ? Math.round(v * 100) + ' %' : 'avec un blanc')],
 ];
 const CHOIX = [
-  ['scene', 'Scène', [['boucle', 'Le cycle complet'], ['poissons', 'Les poissons seulement'], ['meduse', 'La méduse seulement'], ['papillon', 'Le papillon seulement']]],
+  ['scene', 'Scène', [['boucle', 'Le cycle complet'], ['poissons', 'Les poissons seulement'], ['meduse', 'La méduse seulement'], ['papillon', 'Le papillon seulement'], ['fleur', 'La fleur seulement']]],
   ['apparition', 'Apparition', [['melange', 'Mélange : fusion et blanc'], ...Object.entries(NAISSANCES).map(([cle, n]) => [cle, n.nom])]],
   ['passage', 'Entre deux designs', [['mue', 'La matière se transforme'], ['blanc', 'Chacun sort du blanc et y retourne']]],
   ['style', 'Style', [['sans', 'Carrés sans chiffres'], ['carres', 'Chiffres dans les carrés'], ['sillage', 'Carrés + chiffres laissés'], ['seuls', 'Chiffres seuls']]],
@@ -125,7 +136,8 @@ export function chargerReglages() {
     if (rendu) delete r.signes;
     if (r.version !== DEFAUTS.version) for (const cle of ['apparition', 'scene', 'dureeForme', 'dureePoissons']) delete r[cle];
     // ?version=3 dans l'adresse : ouvre une version enregistrée, sans toucher aux réglages gardés.
-    const demande = VERSIONS.find(([cle]) => cle === new URLSearchParams(location.search).get('version'));
+    // <html data-version="4"> : la page impose une version (fonds.html garde les réglages du fond choisis le 18 décembre).
+    const demande = VERSIONS.find(([cle]) => cle === (new URLSearchParams(location.search).get('version') || document.documentElement.dataset.version));
     if (demande) return { ...DEFAUTS, ...demande[2], version: DEFAUTS.version };
     return { ...DEFAUTS, ...r, version: DEFAUTS.version };
   }
