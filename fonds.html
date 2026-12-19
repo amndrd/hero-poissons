@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" class="sombre" data-version="4">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero : fonds en pixels et titre net</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Cormorant+Garamond:wght@300..700&family=Geist:wght@300..800&family=Geist+Mono:wght@300..800&family=Instrument+Serif&family=Unbounded:wght@200..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Le fond en pixels (le mur, les méduses) et, par-dessus, le titre en vrai texte. Glisse une image sur la page pour en faire le fond. -->
+<section class="hero">
+  <canvas id="eau" aria-hidden="true"></canvas>
+  <canvas id="reperes" aria-hidden="true"></canvas>
+  <canvas id="titre-texte" aria-hidden="true"></canvas>
+  <h1 id="titre-lecteur" class="lecteur" lang="en"></h1>
+</section>
+
+<button id="fond-ouvrir" class="ouvrir" type="button" aria-expanded="false" aria-controls="fond-reglages">Fond</button>
+<form id="fond-reglages" class="reglages" hidden></form>
+<button id="texte-ouvrir" class="ouvrir titre-ouvrir" type="button" aria-expanded="false" aria-controls="texte-reglages">Titre</button>
+<form id="texte-reglages" class="reglages titre-reglages" hidden></form>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

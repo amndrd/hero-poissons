@@ -6,6 +6,8 @@ import { Reperes } from './reperes.js';
 import { Scene, etroit } from './scene.js';
 import { Depot } from './matiere.js';
 import { Lettres } from './lettres.js';
+import { Decor } from './decor.js';
+import { TitreTexte } from './titre-texte.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -16,15 +18,23 @@ const calme = matchMedia('(prefers-reduced-motion: reduce)');
 // Le titre en pixels, seulement sur la page qui le demande (titre-pixels.html).
 const lettres = document.getElementById('titre-pixels') ? new Lettres(theme, document.getElementById('titre-pixels')) : null;
 
-let W, H, eau, matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, lueur2, dessus, accent, teinteGoutte, accentGoutte, depot;
+let W, H, casePx, eau, matiere, avant, etincelle, flou, tampon, trace, part, corps, lueur, lueur2, dessus, accent, teinteGoutte, accentGoutte, depot;
 let teinteLueur = theme.accents[0].lueur; // la couleur du halo des formes, qui glisse de l'une à l'autre
 let teinteLueur2 = teinteLueur, lueur2Active = 0; // le halo du design qui s'efface pendant que le suivant naît : il garde sa couleur
 const poissons = []; let gouttes = [];
 const scene = new Scene(r, poissons);
 if (lettres) window.heroScene = scene; // pour les essais
+// fonds.html : un fond plein écran en pixels (decor.js) et le titre en vrai texte blanc (titre-texte.js).
+const $ = id => document.getElementById(id);
+const decor = $('fond-reglages') ? new Decor(rendu, $('fond-reglages'), $('fond-ouvrir'), () => { accorder(); if (decor.vivant) scene.rejouer(); else { scene.arreter(); gouttes = []; } }) : null;
+const titreTexte = $('titre-texte') ? new TitreTexte($('titre-texte'), $('titre-lecteur'), rendu, $('texte-reglages'), $('texte-ouvrir')) : null;
+if (decor) window.heroScene = scene;
+// fonds.html : « Dessus » choisit ce qui vient après les poissons, les méduses de la version ou la fleur.
+const sceneDeBase = r.scene, accorder = () => { if (decor) r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; };
+accorder();
+const vivant = () => !decor || decor.vivant; // sur fonds.html, les poissons et les méduses peuvent laisser la place à une fenêtre, ou au fond seul
 
 function installer() {
-  let casePx;
   ({ W, H, casePx } = rendu.ajuster(r.carre));
   reperes.ajuster(casePx);
   eau = new Fluide(W, H);
@@ -35,6 +45,7 @@ function installer() {
   peupler();
   scene.installer(W, H);
   lettres?.installer(W, H);
+  decor?.installer(W, H, casePx); titreTexte?.installer(W, H, casePx);
 }
 function peupler() {
   const n = Math.max(etroit(W) ? Math.min(4, r.poissons) : r.poissons, Math.round(r.poissons * W * H / 6600));
@@ -46,11 +57,23 @@ function peupler() {
 
 // Une goutte de couleur laissée derrière un poisson. L'eau l'emporte et elle pâlit.
 // teinte, accent : la couleur de la forme qui l'a laissée (0 : le bleu des poissons).
-function goutte(x, y, force, vie, teinte = 0, acc = 0) {
-  if (gouttes.length < 5000) gouttes.push({ x, y, force, vie, age: 0, teinte, acc });
+// plat : elle garde sa force jusqu'au bout (un carré que la souris allume le temps d'une image, decor.js).
+function goutte(x, y, force, vie, teinte = 0, acc = 0, plat = false) {
+  if (gouttes.length < 5000) gouttes.push({ x, y, force, vie, age: 0, teinte, acc, plat });
 }
 
 function avancer(dt) {
+  if (vivant()) vivre(dt);
+  eau.avancer(dt);
+  let garde = 0;
+  for (const g of gouttes) {
+    g.age += dt; if (g.age >= g.vie) continue;
+    const [vx, vy] = eau.vitesse(g.x, g.y);
+    g.x += vx * dt; g.y += vy * dt; gouttes[garde++] = g;
+  }
+  gouttes.length = garde;
+}
+function vivre(dt) {
   const obstacles = scene.obstacles = lettres?.obstacles() || []; scene.couloirs = lettres?.couloirs() || []; // le titre en pixels : les poissons le contournent
   // La première fois que le titre est là, les poissons posés dessus au hasard glissent au-dessus ou au-dessous (la page vient de s'ouvrir).
   if (obstacles.length && !avancer.place) {
@@ -73,14 +96,6 @@ function avancer(dt) {
     }
   }
   for (const acte of scene.presents) if (acte.forme.semer && (acte.phase === 'vie' || acte.phase === 'efface')) acte.forme.semer(goutte, (1 - acte.matiere.efface) * r.trainee);
-  eau.avancer(dt);
-  let garde = 0;
-  for (const g of gouttes) {
-    g.age += dt; if (g.age >= g.vie) continue;
-    const [vx, vy] = eau.vitesse(g.x, g.y);
-    g.x += vx * dt; g.y += vy * dt; gouttes[garde++] = g;
-  }
-  gouttes.length = garde;
 }
 
 function peindre(dt, temps) {
@@ -89,11 +104,12 @@ function peindre(dt, temps) {
   teinteGoutte.fill(0);
   for (const g of gouttes) {
     const i = g.x | 0, j = g.y | 0; if (g.x < 0 || g.y < 0 || i >= W || j >= H) continue;
-    const k = j * W + i, v = g.force * Math.pow(1 - g.age / g.vie, 0.8); if (v > matiere[k]) { matiere[k] = v; teinteGoutte[k] = g.teinte; accentGoutte[k] = g.acc; }
+    const k = j * W + i, v = g.plat ? g.force : g.force * Math.pow(1 - g.age / g.vie, 0.8); if (v > matiere[k]) { matiere[k] = v; teinteGoutte[k] = g.teinte; accentGoutte[k] = g.acc; }
   }
   corps.fill(0); dessus.fill(0);
+  const vit = vivant();
   for (const p of poissons) {
-    if (p.cache || p.masse < 0.04) continue;
+    if (p.cache || p.masse < 0.04 || !vit) continue;
     const plein = Math.min(1, p.masse * 2.5);
     p.corps(r, (x, y, l, t) => {
       const R = l + 0.8;
@@ -120,8 +136,8 @@ function peindre(dt, temps) {
     L[k] += v * c * 0.35;
   };
   const deposer = deposant(lueur), deposer2 = deposant(lueur2); // le design qui s'efface met son halo à part
-  for (const acte of scene.visibles) acte.matiere.peindre(depot, scene.sortants.includes(acte) ? deposer2 : deposer);
-  if (scene.mue) { depot.vider(); scene.mue.deposer(depot); depot.lire(deposer); }
+  if (vit) for (const acte of scene.visibles) acte.matiere.peindre(depot, scene.sortants.includes(acte) ? deposer2 : deposer);
+  if (scene.mue && vit) { depot.vider(); scene.mue.deposer(depot); depot.lire(deposer); }
   const teinte = scene.teinte; if (teinte) { const { lueur: voulue } = theme.accents[teinte.forme.accent]; teinteLueur = teinteLueur.map((v, k) => v + (voulue[k] - v) * Math.min(1, dt * (scene.sortants.length ? 5 : 1.4))); }
   if (scene.sortants.length) { teinteLueur2 = theme.accents[scene.sortants[0].forme.accent].lueur; lueur2Active = 0.8; }
   for (const { annonce, forme: f } of scene.visibles) if (annonce > 0) {
@@ -137,13 +153,16 @@ function peindre(dt, temps) {
   }
   flouter();
   lettres?.peindre(temps, { matiere, etincelle, flou, trace, part, corps, lueur, lueur2, dessus, accent });
-  rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte: lettres?.halo, haloTexte: lettres?.couleurHalo(), lueur2: lueur2Active > 0 ? lueur2 : null }, r, temps, teinteLueur, teinteLueur2);
+  const fond = decor?.etat(dt, eau, goutte), titre = titreTexte?.peindre(temps, dt) || {};
+  if (fond) fond.decoupe = titre.decoupe;
+  rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte: lettres?.halo, haloTexte: lettres?.couleurHalo(), lueur2: lueur2Active > 0 ? lueur2 : null, fins: lettres?.fins || titre.revele, calme: titre.calme, decor: fond }, r, temps, teinteLueur, teinteLueur2);
   if (r.reperes) reperes.dessiner(scene.actes.length ? [] : poissons.filter(p => !p.cache), scene.reperes(), r, dt);
 }
 
-// Le halo : la matière sombre, floutée sur deux cases.
+// Le halo : la matière sombre, floutée sur deux cases. La lumière de la souris (accent LUMIERE) n'a pas ce halo bleu : elle rayonne en carrés (decor.js).
+const LUMIERE = theme.accents.length + 1;
 function flouter() {
-  for (let k = 0; k < flou.length; k++) flou[k] = Math.max(0, matiere[k] - 0.5) * 2;
+  for (let k = 0; k < flou.length; k++) flou[k] = accent[k] === LUMIERE && part[k] > 0.5 ? 0 : Math.max(0, matiere[k] - 0.5) * 2;
   etaler(flou, 2);
 }
 function etaler(flou, fois) {
@@ -169,7 +188,7 @@ function image(t) {
 
 new ResizeObserver(installer).observe(canvas);
 installer();
-monterPanneau(r, cle => {
+if ($('reglages')) monterPanneau(r, cle => {
   if (cle === 'carre') installer();
   else if (cle === 'poissons') peupler();
   else if (cle === 'reperes') reperes.effacer();
