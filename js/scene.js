@@ -3,6 +3,7 @@
 // dans le blanc et les poissons reviennent de l'extérieur.
 import { Meduse } from './meduse.js';
 import { Papillon } from './papillon.js';
+import { Fleur } from './fleur.js';
 import { Matiere } from './matiere.js';
 import { Mue } from './mue.js';
 import { lisse, rayon } from './forme.js';
@@ -10,12 +11,14 @@ import { NAISSANCES } from './naissances.js';
 import { Poisson } from './poissons.js';
 
 // Les designs, dans l'ordre. Pour en ajouter un : sa classe, sa place dans SUITE et dans PLACES, sa couleur dans ACCENTS.
+// La fleur n'est pas encore dans la suite : on la regarde seule (scène « fleur »).
 export const SUITE = ['meduse', 'papillon'];
-const DESIGNS = { meduse: Meduse, papillon: Papillon };
+const DESIGNS = { meduse: Meduse, papillon: Papillon, fleur: Fleur };
 // Où vivent les formes : écart horizontal autour de la place choisie, hauteur, échelle.
 const PLACES = {
   meduse: [{ dx: -0.05, y: 0.57, echelle: 1 }, { dx: 0.13, y: 0.36, echelle: 0.78 }, { dx: -0.2, y: 0.3, echelle: 0.62 }],
   papillon: [{ dx: -0.075, y: 0.5, echelle: 1 }], // un seul, de la taille des trois méduses réunies
+  fleur: [{ dx: 0.08, y: 0.55, echelle: 1 }],
 };
 // En secondes : le temps laissé aux poissons pour sortir, l'écart entre deux formes et entre deux fusions, la disparition dans le blanc.
 const PLACE = 0.6, DECALAGE = 0.35, SUITE_FUSION = 0.55, EFFACEMENT = 3, ABSENT = 1e9;
@@ -23,7 +26,7 @@ const PLACE = 0.6, DECALAGE = 0.35, SUITE_FUSION = 0.55, EFFACEMENT = 3, ABSENT 
 // Ces attentes sont raccourcies par le réglage « enchaînement » : à 0, chacun attend que la page soit vide ; à 1, le suivant arrive dès que le précédent commence à partir.
 const BLANC = 0.8, PATIENCE = 5, RETOUR = 0.4;
 // La hauteur où l'on centre l'ensemble des formes d'un design (0 = en haut, 1 = en bas) ; un peu sous le milieu, à cause de la barre de navigation.
-const MILIEU = 0.52;
+const MILIEU = 0.52, MILIEU_TEL = 0.42; // sur un téléphone, un peu plus haut : le titre est en dessous
 // Au repos, les formes s'arrêtent à ce bord droit (en part de la largeur) : en nageant ou en volant, elles s'en approchent encore un peu.
 const BORD = 0.87;
 export const etroit = W => W < 50; // téléphone : une seule forme
@@ -171,7 +174,7 @@ export class Scene {
     };
     let y0 = 1e9, y1 = -1e9, x1 = -1e9;
     for (const { forme: f } of actes) { const [a, b] = bornes(f, f.ty); y0 = Math.min(y0, a); y1 = Math.max(y1, b); x1 = Math.max(x1, bornes(f, f.tx)[1]); }
-    const d = (this.H * MILIEU - (y0 + y1) / 2) / this.H, recul = Math.min(0, (this.W * BORD - x1) / this.W);
+    const d = (this.H * (etroit(this.W) ? MILIEU_TEL : MILIEU) - (y0 + y1) / 2) / this.H, recul = Math.min(0, (this.W * BORD - x1) / this.W);
     for (const a of actes) { a.decalage = d; a.recul = recul; a.creer(); }
   }
   // Deux poissons venus de l'extérieur, par les bords les plus proches de la forme, sans traverser les autres formes.
