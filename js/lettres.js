@@ -18,6 +18,11 @@ export const PHRASES = [
   'Let’s build your project.',
   'You imagine it. We code it.',
 ];
+// Sur un téléphone, les majuscules ne font que 5 carrés : à cette taille, les gris des bords adoucis brouillent les lettres.
+// Sur un téléphone seulement (moins de 60 carrés de large), jusqu'à NET.taille carrés, chaque carré du titre est dessiné en 4 demi-carrés (voir rendu.js), chacun plein ou vide (au-dessus de seuil) :
+// la police est tracée deux fois plus finement, à la même taille. plus : de la graisse en plus, si besoin.
+const NET = { taille: 6, plus: 0, seuil: 0.45 };
+const HAUT_TEL = 0.73; // sur un téléphone, le milieu du titre, en part de la hauteur de l'écran
 const POLICES = {
   geist: { nom: 'Geist', famille: '"Geist", system-ui, sans-serif', graisses: [300, 800], espace: 0.01 },
   mono: { nom: 'Geist Mono', famille: '"Geist Mono", ui-monospace, monospace', graisses: [300, 800], espace: 0 },
@@ -92,7 +97,7 @@ export class Lettres {
   police() { return POLICES[this.r.police] || POLICES.geist; }
   fonte(px) {
     const p = this.police(), [a, b] = p.graisses;
-    return `${Math.round(Math.min(b, Math.max(a, this.r.graisse)))} ${px}px ${p.famille}`;
+    return `${Math.round(Math.min(b, Math.max(a, this.r.graisse + (this.plus || 0))))} ${px}px ${p.famille}`;
   }
   couleurHalo() { return this.theme.haloTexte.map(v => v * this.r.halo); }
   // Ce que les poissons contournent : un rectangle par ligne, au plus près des lettres (2 cases de marge) ; le titre fait ainsi un escalier.
@@ -119,7 +124,7 @@ export class Lettres {
 
   // La phrase est dessinée dans une toile quatre fois plus fine que la grille ; chaque case garde la part couverte par les lettres.
   rasteriser(phrase) {
-    const { W, H, r } = this, p = this.police(), S = 4, g = this.toile.getContext('2d', { willReadFrequently: true });
+    const { W, H, r } = this, p = this.police(), g = this.toile.getContext('2d', { willReadFrequently: true }); this.plus = 0;
     const mesurer = (texte, px) => {
       g.font = this.fonte(px); const e = p.espace * px, chars = [...texte], debuts = [], fins = [];
       for (let i = 0; i < chars.length; i++) { const x = g.measureText(chars.slice(0, i).join('')).width + e * i; debuts.push(x); fins.push(x + g.measureText(chars[i]).width); }
@@ -135,9 +140,11 @@ export class Lettres {
       cap = Math.min(r.taille, dispo / Math.max(...lignes.map(enEm)) * capRatio);
       if (cap >= (etroit ? 5 : 6) || n >= mots.length) break; n++;
     }
-    cap = Math.max(3, Math.floor(cap));
-    const em = cap / capRatio, pas = Math.round(em * (p.interligne ?? 1.06)), bloc = cap + (lignes.length - 1) * pas;
-    const haut = Math.max(2, Math.min(H - bloc - Math.ceil(em * 0.3) - 2, Math.round(H * (etroit ? 0.8 : r.hauteur) - bloc / 2)));
+    // Petit : en demi-carrés (fin = 2), au demi-carré près pour la taille, l'interligne et la hauteur.
+    const fin = etroit && Math.floor(cap) <= NET.taille && (r.dessin === 'doux' || r.dessin === 'plein') ? 2 : 1, S = 4 * fin; // seulement sur un téléphone
+    cap = Math.max(3, Math.floor(cap * fin) / fin); if (fin > 1) this.plus = NET.plus;
+    const em = cap / capRatio, pas = Math.round(em * (p.interligne ?? 1.06) * fin) / fin, bloc = cap + (lignes.length - 1) * pas;
+    const haut = Math.max(2, Math.min(H - bloc - Math.ceil(em * 0.3) - 2, Math.round((H * (etroit ? HAUT_TEL : r.hauteur) - bloc / 2) * fin) / fin));
 
     this.toile.width = W * S; this.toile.height = H * S;
     g.clearRect(0, 0, W * S, H * S); g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
@@ -146,17 +153,22 @@ export class Lettres {
       const m = mesurer(texte, em * S), large = m.largeur / S, x = r.position === 'centre' ? Math.round((W - large) / 2) : marge, base = haut + cap + l * pas;
       m.chars.forEach((ch, i) => { g.fillText(ch, x * S + m.debuts[i], base * S); if (ch !== ' ') lettres.push({ ligne: l, x0: x + m.debuts[i] / S, x1: x + m.fins[i] / S, base }); });
     });
-    const px = g.getImageData(0, 0, W * S, H * S).data, cov = new Float32Array(W * H);
-    for (let j = Math.max(0, haut - 3); j < Math.min(H, haut + bloc + Math.ceil(em * 0.4) + 3); j++) for (let i = 0; i < W; i++) {
+    const px = g.getImageData(0, 0, W * S, H * S).data, cov = new Float32Array(W * H), masque = fin > 1 ? new Uint8Array(W * H) : null, D = S / 2;
+    for (let j = Math.max(0, Math.floor(haut) - 3); j < Math.min(H, Math.ceil(haut + bloc + em * 0.4) + 3); j++) for (let i = 0; i < W; i++) {
       let s = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) s += px[((j * S + y) * W * S + i * S + x) * 4 + 3];
       cov[j * W + i] = s / (S * S * 255);
+      if (masque) for (let b = 0; b < 4; b++) { // les 4 demi-carrés : en haut à gauche, en haut à droite, en bas à gauche, en bas à droite
+        const ox = (b & 1) * D, oy = (b >> 1) * D; let t = 0;
+        for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) t += px[((j * S + oy + y) * W * S + i * S + ox + x) * 4 + 3];
+        if (t / (D * D * 255) >= NET.seuil) masque[j * W + i] |= 1 << b;
+      }
     }
 
     // Les cases du titre, et leur valeur selon le dessin.
-    const d = r.dessin, seuil = d === 'doux' ? 0.1 : d === 'signes' ? 0.38 : p.seuil ?? 0.5, plein = k => cov[k] >= seuil;
+    const d = fin > 1 ? 'plein' : r.dessin, seuil = d === 'doux' ? 0.1 : d === 'signes' ? 0.38 : p.seuil ?? 0.5, plein = k => cov[k] >= seuil;
     const drapeau = LETTRE | ENCRE | (r.grille ? 0 : SANS_LIGNE) | (d === 'chiffres' ? CHIFFRE : d === 'signes' ? CHIFFRE_SEUL : 0);
     const liste = [];
-    for (let k = 0; k < W * H; k++) if (cov[k] >= seuil) {
+    for (let k = 0; k < W * H; k++) if (masque ? masque[k] : cov[k] >= seuil) {
       const i = k % W, j = k / W | 0, bord = !(i > 0 && plein(k - 1) && i < W - 1 && plein(k + 1) && j > 0 && plein(k - W) && j < H - 1 && plein(k + W));
       // degrade : de la tête des majuscules (noir) à la ligne de base (gris foncé), ligne par ligne
       const dans = ((j - haut) % pas + pas) % pas / Math.max(1, cap);
@@ -204,6 +216,7 @@ export class Lettres {
     for (let n = 0; n < N; n++) if (C.base[n] >= 0.5 && C.i[n] < W - 1 && C.j[n] < H - 1) { const k2 = C.k[n] + W + 1; if (dist[k2] !== 0 && !ombre.has(k2)) ombre.set(k2, n); }
     C.sk = Int32Array.from(ombre.keys()); C.ssrc = Int32Array.from(ombre.values());
     C.indice = new Int32Array(W * H).fill(-1); for (let n = 0; n < N; n++) C.indice[C.k[n]] = n;
+    this.fins = masque && Uint8Array.from(masque, v => (v ? 16 + v : 0)); // pour rendu.js : 16 + les demi-carrés pleins
     this.cases = C;
   }
 
