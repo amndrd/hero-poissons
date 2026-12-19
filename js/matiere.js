@@ -5,8 +5,10 @@ import { lisse } from './forme.js';
 export const hasardCase = k => { k = Math.imul(k ^ (k >>> 7) ^ 0x5bd1e995, 0x2c1b3c6d); k = Math.imul(k ^ (k >>> 12), 0x297a2d39); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
 
 // Reçoit des grains (posés à cheval sur quatre cases) et rend ce que contient chaque case.
+// Une case peut recevoir des grains de plusieurs couleurs (la fleur : rose et vert) : elle prend celle qui y a le plus de matière.
+const NA = 6; // couleurs possibles dans une même forme, au plus
 export class Depot {
-  constructor(W, H) { this.W = W; this.H = H; [this.somme, this.couleur, this.accent] = Array.from({ length: 3 }, () => new Float32Array(W * H)); }
+  constructor(W, H) { this.W = W; this.H = H; [this.somme, this.couleur] = Array.from({ length: 2 }, () => new Float32Array(W * H)); this.accent = new Float32Array(W * H * NA); }
   vider() { this.somme.fill(0); this.couleur.fill(0); this.accent.fill(0); }
   // net : de 0 (à cheval sur quatre cases) à 1 (tout dans sa case, pour un dessin précis)
   poser(x, y, w, t, accent, net = 0) {
@@ -17,11 +19,14 @@ export class Depot {
     this.ajouter(k, w * (1 - u) * (1 - v), t, accent); this.ajouter(k + 1, w * u * (1 - v), t, accent);
     this.ajouter(k + W, w * (1 - u) * v, t, accent); this.ajouter(k + W + 1, w * u * v, t, accent);
   }
-  ajouter(k, q, t, accent) { this.somme[k] += q; this.couleur[k] += q * t; this.accent[k] += q * t * accent; }
+  ajouter(k, q, t, accent) { this.somme[k] += q; this.couleur[k] += q * t; this.accent[k * NA + accent] += q * t + 1e-6; }
   // f(case, quantité, part de couleur, accent)
   lire(f) {
     const { somme, couleur, accent } = this;
-    for (let k = 0; k < somme.length; k++) if (somme[k] > 0.05) f(k, 1 - Math.exp(-somme[k] * 0.085), couleur[k] / somme[k], couleur[k] > 0 ? Math.round(accent[k] / couleur[k]) : 0);
+    for (let k = 0; k < somme.length; k++) if (somme[k] > 0.05) {
+      let a = 0; for (let j = 1, o = k * NA; j < NA; j++) if (accent[o + j] > accent[o + a]) a = j;
+      f(k, 1 - Math.exp(-somme[k] * 0.085), couleur[k] / somme[k], a);
+    }
   }
 }
 
@@ -73,7 +78,7 @@ export class Matiere {
     for (let i = 0; i < forme.n; i++) {
       let w = forme.force[i], t = forme.teinte[i];
       if (nait && !nait.cases) { w *= nait.poissons ? Math.min(1, vu[i] * 8) : vu[i]; t = Math.min(1, t + (1 - vu[i]) * eclat); }
-      depot.poser(x[i], y[i], w, t, forme.accent, forme.net ? 1 : 0);
+      depot.poser(x[i], y[i], w, t, forme.accents ? forme.accents[i] : forme.accent, forme.net ? 1 : 0);
     }
     const parCase = nait ? nait.cases : efface > 0;
     depot.lire((k, v, c, accent) => {
