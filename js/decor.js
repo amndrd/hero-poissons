@@ -3,7 +3,7 @@
 // elle nage, un petit banc la suit, des vagues ou un sillage en V partent d'elle, ou elle sème des étincelles. Ces carrés passent par goutte() (main.js).
 import { DECORS, SURVOLS, COULEURS, TABLEAUX } from './decors.js';
 import { ACCENTS } from './reglages.js';
-import { panneau, suivant, touche, charger, cleAppareil } from './panneau.js';
+import { panneau, suivant, touche, charger, cleAppareil, FINI } from './panneau.js';
 import { AMBIANCES, TEINTES, ZONES } from './ambiance.js';
 import { etroit } from './scene.js';
 
@@ -36,8 +36,8 @@ export class Decor {
     addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; this.cible = [e.clientX, e.clientY]; this.immobile = 0; });
     document.documentElement.addEventListener('pointerleave', () => { this.cible = null; });
     addEventListener('blur', () => { this.cible = null; });
-    addEventListener('dragover', e => e.preventDefault());
-    addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) this.ouvrirImage(f); });
+    if (!FINI) addEventListener('dragover', e => e.preventDefault()); // glisser une image : seulement pour les essais, pas dans la version terminée
+    if (!FINI) addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) this.ouvrirImage(f); });
     this.quandScene = quandScene;
     this.monter(form, bouton);
     window.heroDecor = this; // pour les essais et les vidéos

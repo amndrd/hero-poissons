@@ -61,6 +61,10 @@ export const TELEPHONE = matchMedia('(max-width: 479px)');
 export const surTelephone = () => TELEPHONE.matches;
 export const cleAppareil = cle => (surTelephone() ? cle + '-telephone' : cle);
 
+// La version terminée (hero.html, <html data-fini>) : aucun panneau, et toujours les réglages choisis, jamais ceux qu'un essai a gardés dans ce navigateur.
+export const FINI = document.documentElement.hasAttribute('data-fini');
+
 export function charger(cle, defauts) {
+  if (FINI) return { ...defauts };
   try { return { ...defauts, ...JSON.parse(localStorage.getItem(cle) || '{}') }; } catch { return { ...defauts }; }
 }

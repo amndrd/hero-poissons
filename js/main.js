@@ -12,7 +12,7 @@ import { Navbar } from './navbar.js';
 import { Ambiance } from './ambiance.js';
 import { Lumiere } from './lumiere.js';
 import { Entree } from './entree.js';
-import { TELEPHONE } from './panneau.js';
+import { TELEPHONE, FINI } from './panneau.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -30,12 +30,13 @@ const poissons = []; let gouttes = [];
 const scene = new Scene(r, poissons);
 if (lettres) window.heroScene = scene; // pour les essais
 // fonds.html : un fond plein écran en pixels (decor.js) et le titre en vrai texte blanc (titre-texte.js).
+// hero.html (FINI) : la même hero, terminée, sans ses panneaux de réglages : chaque partie se monte sans son formulaire.
 const $ = id => document.getElementById(id);
-const decor = $('fond-reglages') ? new Decor(rendu, $('fond-reglages'), $('fond-ouvrir'), () => { accorder(); if (decor.vivant) scene.rejouer(); else { scene.arreter(); gouttes = []; } }) : null;
+const decor = $('fond-reglages') || FINI ? new Decor(rendu, $('fond-reglages'), $('fond-ouvrir'), () => { accorder(); if (decor.vivant) scene.rejouer(); else { scene.arreter(); gouttes = []; } }) : null;
 const titreTexte = $('titre-texte') ? new TitreTexte($('titre-texte'), $('titre-lecteur'), rendu, $('texte-reglages'), $('texte-ouvrir')) : null;
 if (decor) window.heroScene = scene;
 // fonds.html : la barre de navigation, ses symboles en carrés.
-const nav = $('nav-reglages') ? window.heroNav = new Navbar(document.querySelector('.barre'), $('nav-reglages'), $('nav-ouvrir')) : null;
+const nav = $('nav-reglages') || FINI ? window.heroNav = new Navbar(document.querySelector('.barre'), $('nav-reglages'), $('nav-ouvrir')) : null;
 // fonds.html : « Dessus » choisit les méduses seules (sans aucun poisson : elles arrivent tout de suite et restent), les méduses après les poissons, ou la fleur.
 // Seules, elles naissent au moment que dit l'entrée (entree.js), de la façon qu'elle choisit.
 const sceneDeBase = r.scene, poissonsDeBase = r.poissons, nageDeBase = r.dureePoissons, apparitionDeBase = r.apparition;
@@ -48,9 +49,9 @@ const accorder = () => {
   if (W) peupler();
 };
 // La lumière de l'eau : des rayons depuis la surface et une neige marine, derrière les méduses (lumiere.js, bouton « Lumière »).
-const lumiere = $('lumiere-reglages') ? new Lumiere($('lumiere-reglages'), $('lumiere-ouvrir'), titreTexte) : null;
+const lumiere = $('lumiere-reglages') || FINI ? new Lumiere($('lumiere-reglages'), $('lumiere-ouvrir'), titreTexte) : null;
 // L'entrée de toute la hero : du noir, la lumière descend et révèle la neige, les méduses, le titre et la barre (entree.js, bouton « Entrée »).
-const entree = $('entree-reglages') ? new Entree($('entree-reglages'), $('entree-ouvrir'), {
+const entree = $('entree-reglages') || FINI ? new Entree($('entree-reglages'), $('entree-ouvrir'), {
   lumiere, titre: titreTexte, nav,
   relancer: () => { accorder(); if (vivant()) scene.arreter(); gouttes = []; },
   toutDeSuite: () => { if (!vivant()) return; scene.arreter(); scene.lancer(); for (const a of scene.actes) { a.vers('vie'); a.matiere.remplir(); } },

@@ -2,7 +2,7 @@
 // Un symbole est une grille de 5 × 5 carrés, comme celle du fond : les carrés éteints restent visibles, très pâles,
 // ceux qui sont allumés dessinent le symbole. À l'ouverture de la page, ils s'allument un à un, comme le titre sort des pixels ;
 // au survol (ou au clavier), le symbole s'anime image par image, en pas de pixels : chacun a son petit film.
-import { panneau, suivant, touche, charger, cleAppareil } from './panneau.js';
+import { panneau, suivant, touche, charger, cleAppareil, FINI } from './panneau.js';
 import { CATALOGUE, PAR_DEFAUT, COMBINAISONS, NUMERO, GROUPES, LIENS, marque, grille } from './symboles.js';
 
 const CLE = cleAppareil('hero-nav'); // ceux de l'ordinateur ou ceux du téléphone (les mêmes par défaut)
@@ -94,7 +94,7 @@ export class Navbar {
     this.calme = matchMedia('(prefers-reduced-motion: reduce)');
     this.symboles = [...barre.querySelectorAll('canvas[data-symbole], canvas[data-lien]')].map(c => new Symbole(c, c.dataset.lien ? this.formeDe(c.dataset.lien) : FIXES[c.dataset.symbole]));
     addEventListener('storage', e => {
-      if (e.key !== CLE) return;
+      if (e.key !== CLE || FINI) return; // symboles.html ne change pas la version terminée
       try { Object.assign(this.r, JSON.parse(e.newValue || '{}')); } catch { return; }
       for (const s of this.symboles) if (s.canvas.dataset.lien) s.changer(this.formeDe(s.canvas.dataset.lien));
       this.appliquer(); this.ui?.afficher(); this.majSymboles?.(); this.lancer();
