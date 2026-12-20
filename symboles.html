@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero : les symboles de la barre</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
+<link rel="stylesheet" href="symboles.css">
+</head>
+<body>
+<!-- Les prototypes des symboles de la barre de navigation (catalogue : js/symboles.js). On choisit celui de chaque lien ; fonds.html le prend aussitôt. -->
+<header class="tete">
+  <h1>Les symboles de la barre</h1>
+  <p>Chaque symbole joue son animation en boucle, en grand et à sa vraie taille. Survole une carte pour le voir comme dans la barre : au repos, puis animé. Choisis le symbole de chaque lien : la barre de <a href="fonds.html">fonds.html</a> le prend aussitôt, même ouverte dans un autre onglet.</p>
+  <div class="apercu" lang="en" aria-label="La barre avec tes choix">
+    <a href="#work" data-lien="work"><canvas aria-hidden="true"></canvas><span>Work</span></a>
+    <a href="#services" data-lien="services"><canvas aria-hidden="true"></canvas><span>Services</span></a>
+    <a href="#about" data-lien="about"><canvas aria-hidden="true"></canvas><span>About</span></a>
+    <a href="#contact" data-lien="contact"><canvas aria-hidden="true"></canvas><span>Contact</span></a>
+  </div>
+  <div class="actions">
+    <button id="copier" type="button">Copier mes choix</button>
+    <button id="defaut" type="button">Revenir à ceux que je garde</button>
+  </div>
+</header>
+<main id="galerie"></main>
+<script type="module" src="js/symboles-page.js"></script>
+</body>
+</html>

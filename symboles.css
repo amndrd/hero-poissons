@@ -1,0 +1,47 @@
+/* symboles.html : la galerie des symboles de la barre, sur le noir de la hero. */
+* { box-sizing: border-box; margin: 0; }
+html { background: #0a0a0a; color-scheme: dark; }
+body { font: 450 15px/1.45 "Geist", system-ui, sans-serif; letter-spacing: -0.005em; color: rgba(255, 255, 255, .8); padding: 56px clamp(20px, 7vw, 96px) 120px; }
+canvas { display: block; flex: none; }
+a { color: #fff; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; color: #fff; }
+.tete p { max-width: 62ch; margin-top: 12px; color: rgba(255, 255, 255, .6); }
+
+/* La barre avec les choix : à sa vraie taille, comme dans fonds.html. */
+.apercu { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 32px; padding: 20px 0; border-block: 1px solid rgba(255, 255, 255, .1); }
+.apercu a { display: inline-flex; align-items: center; gap: 11px; padding: 6px 0; text-decoration: none; color: rgba(255, 255, 255, .8); transition: color .18s; }
+.apercu a:hover, .apercu a:focus-visible { color: #fff; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+button { font: inherit; font-size: 13px; line-height: 1; color: #fff; background: none; border: 1px solid rgba(255, 255, 255, .2); padding: 7px 10px; cursor: pointer; }
+button:hover { border-color: rgba(255, 255, 255, .55); }
+button[aria-pressed="true"] { background: #fff; color: #0a0a0a; border-color: #fff; }
+:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+
+section { margin-top: 64px; }
+h2 { font-size: 15px; font-weight: 500; color: #fff; }
+h2 span { margin-left: 8px; font-weight: 450; color: rgba(255, 255, 255, .45); }
+.cartes { list-style: none; padding: 0; margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); border-top: 1px solid rgba(255, 255, 255, .09); border-left: 1px solid rgba(255, 255, 255, .09); }
+.carte { padding: 24px 20px 18px; display: grid; gap: 16px; align-content: start; border-right: 1px solid rgba(255, 255, 255, .09); border-bottom: 1px solid rgba(255, 255, 255, .09); }
+.carte .grand { --carre: 10; }
+.carte.pris { background: #131313; }
+.nom { display: flex; align-items: baseline; gap: 8px; }
+.nom h3 { font-size: 15px; font-weight: 450; color: #fff; }
+.etiquette { font-size: 13px; color: rgba(255, 255, 255, .45); }
+.numero { font-size: 13px; color: rgba(255, 255, 255, .4); font-variant-numeric: tabular-nums; }
+.reel { display: flex; align-items: center; gap: 11px; color: rgba(255, 255, 255, .8); }
+.choix { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 520px) {
+  .cartes { grid-template-columns: 1fr; }
+  .carte { padding: 18px 14px 14px; }
+}
+
+/* symboles.html?planche : tous les symboles d'un coup d'œil, en grand, sans les boutons (pour une vidéo). */
+.planche { padding: 40px 48px; }
+.planche .tete, .planche .choix, .planche .reel { display: none; }
+.planche section { margin-top: 28px; }
+.planche section:first-child { margin-top: 0; }
+.planche .cartes { grid-template-columns: repeat(4, 1fr); }
+.planche .carte { padding: 18px 18px 14px; gap: 12px; }
+.planche .carte .grand { --carre: 14; }
