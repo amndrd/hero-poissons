@@ -65,8 +65,8 @@ body { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #05071c;
 .nav a:hover span, .nav a:focus-visible span, .menu:hover span, .menu:focus-visible span { color: #fff; }
 .barre a:focus-visible, .menu:focus-visible { outline: 1px solid rgba(255, 255, 255, .6); outline-offset: 5px; }
 .barre[data-place="centre"] .nav { position: absolute; left: 50%; transform: translateX(-50%); }
-/* L'entrée : les mots apparaissent après leurs symboles (--retard, réglé par navbar.js). */
-.barre a span, .menu span { opacity: 0; transition: color .18s, opacity .7s ease var(--retard, 0s); }
+/* L'entrée : les mots apparaissent après leurs symboles (leur opacité est réglée par navbar.js). */
+.barre a span, .menu span { opacity: 0; transition: color .18s; } /* leur entrée : navbar.js, sur l'horloge de la barre */
 .barre.pret a span, .barre.pret .menu span { opacity: 1; }
 .menu { display: none; font: inherit; background: none; border: 0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .barre a span, .menu span { transition: none; } }
@@ -98,3 +98,7 @@ body { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #05071c;
 .reglages fieldset + fieldset { border-top: 1px solid #c9d8f5; padding-top: 14px; }
 .sombre .reglages fieldset + fieldset { border-top-color: #2e2e2e; }
 .reglages legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+
+/* Le panneau « Entrée » (entree.js), à gauche de « Titre » : les moments de l'entrée de la hero. */
+.entree-ouvrir { left: auto; right: 92px; }
+.entree-reglages { left: auto; right: 16px; max-height: calc(100vh - 150px); max-height: calc(100svh - 150px); } /* sous la barre, comme celui de la barre */

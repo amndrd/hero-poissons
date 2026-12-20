@@ -142,7 +142,9 @@ export class Scene {
     const { poissons } = this, n = poissons.length, design = this.suite[this.etape = etape], choix = this.lieux(design);
     this.prochain = 0; this.patience = 0;
     this.tirer(choix.length).forEach((sorte, k) => { choix[k].sorte = sorte; });
-    this.actes = choix.map((place, k) => { const a = new Acte(this, design, place, 'attente'); a.t = -(PLACE + k * DECALAGE); return a; });
+    // L'entrée de fonds.html (entree.js) peut dire quand naît la première forme et l'écart entre elles (r.premiere, r.ecartFormes).
+    const premiere = this.r.premiere ?? PLACE, ecart = this.r.ecartFormes ?? DECALAGE;
+    this.actes = choix.map((place, k) => { const a = new Acte(this, design, place, 'attente'); a.t = -(premiere + k * ecart); return a; });
     this.cadrer(this.actes);
     // Une seule fusion se fait avec deux poissons de l'écran, s'il y en a assez ; pour les autres, ils arrivent de l'extérieur.
     let contact = 0, fusions = 0;

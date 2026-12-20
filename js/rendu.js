@@ -163,7 +163,7 @@ export class Rendu {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['champ', 'palette', 'signes', 'formes', 'grille', 'carre', 'hauteur', 'halo', 'trait', 'temps', 'style', 'plage', 'teinteLueur', 'teinteLueur2', 'papier', 'ombre', 'signeContraste', 'sombre', 'texte', 'haloTexte', 'decor', 'decorNet', 'fenetreImage', 'decorForce', 'ouverture', 'fenetre', 'decorTemps', 'decoupe', 'ecran', 'decorCase', 'masque', 'image', 'imageTaille', 'lOn', 'lT', 'lSouris', 'lTitre', 'rP', 'nP', 'lP', 'rC', 'nC']) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['champ', 'palette', 'signes', 'formes', 'grille', 'carre', 'hauteur', 'halo', 'trait', 'temps', 'style', 'plage', 'teinteLueur', 'teinteLueur2', 'papier', 'ombre', 'signeContraste', 'sombre', 'texte', 'haloTexte', 'decor', 'decorNet', 'fenetreImage', 'decorForce', 'ouverture', 'fenetre', 'decorTemps', 'decoupe', 'ecran', 'decorCase', 'masque', 'image', 'imageTaille', 'lOn', 'lT', 'lSouris', 'lTitre', 'lE', 'lF', 'rP', 'nP', 'lP', 'rC', 'nC']) this.u[n] = gl.getUniformLocation(prog, n);
     this.texture(0, gl.LINEAR); this.texture(1, gl.NEAREST);
     const rangees = [theme.couleurs, theme.etincelle, ...theme.accents.map(a => a.degrade), theme.encre, theme.lumiere];
     if (rangees.length !== RANGEES) throw new Error(`le thème doit donner ${RANGEES} dégradés`);
@@ -262,7 +262,7 @@ export class Rendu {
     gl.uniform1f(this.u.decoupe, d.decoupe || 0); gl.uniform1i(this.u.fenetreImage, d.fenetreImage || 0); gl.uniform2f(this.u.imageTaille, ...this.imageTaille);
     const l = lumiere; gl.uniform1i(this.u.lOn, l ? l.on : 0);
     if (l) {
-      gl.uniform1f(this.u.lT, l.t % 3600); gl.uniform2f(this.u.lSouris, ...l.souris); gl.uniform4f(this.u.lTitre, ...l.titre);
+      gl.uniform1f(this.u.lT, l.t % 3600); gl.uniform2f(this.u.lSouris, ...l.souris); gl.uniform4f(this.u.lTitre, ...l.titre); gl.uniform4f(this.u.lE, ...l.entree); gl.uniform4f(this.u.lF, ...l.fondu);
       gl.uniform1fv(this.u.rP, l.rP); gl.uniform1fv(this.u.nP, l.nP); gl.uniform1fv(this.u.lP, l.lP); gl.uniform3f(this.u.rC, ...l.rC); gl.uniform3f(this.u.nC, ...l.nC);
     }
     gl.uniform3f(this.u.haloTexte, ...(texte && haloTexte ? haloTexte : [0, 0, 0]));

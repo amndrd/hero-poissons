@@ -37,7 +37,7 @@ const PRESETS = {
 };
 
 export const GLSL = `
-uniform int lOn; uniform float lT; uniform vec2 lSouris; uniform vec4 lTitre;
+uniform int lOn; uniform float lT; uniform vec2 lSouris; uniform vec4 lTitre, lE, lF;
 uniform float rP[19]; uniform float nP[7]; uniform float lP[4]; uniform vec3 rC, nC;
 float lh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // Les rayons : leur lumière au point u (en cases, y vers le bas). Chacun part d'au-dessus de l'écran, s'élargit en descendant,
@@ -57,13 +57,16 @@ float lRayon(vec2 u){
     S += exp(-perp * perp / (w * w)) * (.55 + .45 * souffle) * stries * (.7 + .3 * h1);
   }
   float prof = clamp(1. - u.y / (grille.y * rP[6]), 0., 1.);
-  return min(1.2, S) * prof * (.35 + .65 * prof) * rP[7];
+  // L'entrée (entree.js) : la lumière n'est descendue que jusqu'à lE.x, et sa pointe brille un peu plus en avançant.
+  float y = u.y / grille.y, devant = 1. - smoothstep(lE.x - .3, lE.x + .02, y), pointe = exp(-pow((y - lE.x + .1) / .1, 2.)) * lE.w * 2.4;
+  return min(1.2, S) * prof * (.35 + .65 * prof) * rP[7] * lE.y * (devant + pointe);
 }
 float lBayer(ivec2 p){ int b[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5); return (float(b[(p.y & 3) * 4 + (p.x & 3)]) + .5) / 16.; }
 // Un grain : un petit carré net de s unités (1/8 de case), un au plus par cellule de g unités ; h : son halo.
-float lGrain(vec2 p, float g, float s, float dens, float graine, float scint, out float h){
+// montre : la part des grains déjà allumés ici (l'entrée), chacun à son tour.
+float lGrain(vec2 p, float g, float s, float dens, float graine, float scint, float montre, out float h){
   vec2 cel = floor(p / g), loc = p - cel * g; h = 0.;
-  float r = lh(cel + graine); if (r > dens) return 0.;
+  float r = lh(cel + graine); if (r > dens || lh(cel + graine + 21.7) > montre) return 0.;
   vec2 c = (.25 + .5 * vec2(lh(cel + graine + 3.1), lh(cel + graine + 8.7))) * g;
   c = floor(c / s) * s + s * .5;
   vec2 d = abs(loc - c);
@@ -87,21 +90,22 @@ vec3 lumiereFond(vec2 q, float pris){
       c += rC * step(seuil, sr * rP[9] * .8) * step(max(f.x, f.y), rP[10] * .5) * (.25 + .35 * min(1., sr));
     }
     if (rP[11] > 0.) {                                               // la poussière qui flotte, qu'on ne voit que dans la lumière
-      float h, g = lGrain(lEcarter(p) + vec2(sin(lT * .11) * 8., lT * 2.2 * rP[16]), 9., rP[12], rP[13], 1.7, rP[15], h);
+      float h, g = lGrain(lEcarter(p) + vec2(sin(lT * .11) * 8., lT * 2.2 * rP[16]), 9., rP[12], rP[13], 1.7, rP[15], lF.z, h);
       c += rC * (g * 1.1 + h * rP[14] * .5) * min(1., S * 1.6) * rP[11];
     }
     float ond = sin(q.x * .29 + 2.1 * sin(q.x * .067 + lT * .31) + lT * .23) * sin(q.x * .13 - 1.6 * sin(q.x * .041 - lT * .19) - lT * .17);
-    c += rC * rP[17] * pow(1. - abs(ond), 10.) * exp(-q.y / 1.6) * .45;   // les reflets de la surface : des lignes qui ondulent
+    c += rC * rP[17] * pow(1. - abs(ond), 10.) * exp(-q.y / 1.6) * .45 * lE.y;   // les reflets de la surface : des lignes qui ondulent
   }
+  c *= lF.x;                                                         // l'entrée : la lumière en fondu
   if ((lOn & 2) != 0) {                                              // la neige marine : trois profondeurs, les plus proches plus grandes et plus rapides
-    int couches = int(nP[5] + .5);
+    int couches = int(nP[5] + .5); float neigeLa = min(clamp((lE.z - q.y / grille.y) / .3, 0., 1.), lF.w);
     for (int i = 0; i < 3; i++) {
       if (i >= couches) break;
       float z = float(3 - i) / 3., h;
       vec2 pp = lEcarter(p); pp.x += sin(pp.y * .015 + lT * .4 + float(i) * 2.) * 7. * nP[6];
       pp.y -= lT * nP[4] * (4. + 12. * z);
-      float g = lGrain(pp, 15. + 12. * (1. - z), max(1., floor(nP[1] * (.5 + .5 * z) + .5)), nP[0] * (.55 + .45 * z), 11. + float(i) * 5., .35, h);
-      c += nC * (g * .75 + h * nP[3] * .35) * nP[2] * (.3 + .7 * z);
+      float g = lGrain(pp, 15. + 12. * (1. - z), max(1., floor(nP[1] * (.5 + .5 * z) + .5)), nP[0] * (.55 + .45 * z), 11. + float(i) * 5., .35, neigeLa, h);
+      c += nC * (g * .75 + h * nP[3] * .35) * nP[2] * (.3 + .7 * z) * lF.y;
     }
   }
   // Derrière le titre, elle s'efface (lTitre : sa zone, en cases).
@@ -154,6 +158,7 @@ export class Lumiere {
     this.r = charger(CLE, LUMIERE); this.t = 0; this.titre = titre; this.calme = matchMedia('(prefers-reduced-motion: reduce)');
     if (this.r.version !== LUMIERE.version) this.r = { ...LUMIERE };
     this.rP = new Float32Array(19); this.nP = new Float32Array(7); this.lP = new Float32Array(4);
+    this.entree = [2, 1, 2, 0]; this.fondu = [1, 1, 1, 1]; // l'entrée (entree.js) : tout est là tant qu'elle ne dit rien
     if (form) this.monter(form, bouton);
     window.heroLumiere = this; // pour les essais et les vidéos
   }
@@ -169,7 +174,7 @@ export class Lumiere {
       on: (r.rayons ? 1 : 0) | (r.neige ? 2 : 0), t: this.t, rP: this.rP, nP: this.nP, lP: this.lP,
       rC: RGB[r.couleurRayons] || RGB.clair, nC: RGB[r.couleurNeige] || RGB.clair,
       souris: souris ? [souris[0] * 8, souris[1] * 8] : [-1e4, -1e4],
-      titre: z ? [z.i0, z.j0, z.i1 + 1, z.j1 + 1] : [0, 0, 0, 0],
+      titre: z ? [z.i0, z.j0, z.i1 + 1, z.j1 + 1] : [0, 0, 0, 0], entree: this.entree, fondu: this.fondu,
     };
   }
   monter(form, bouton) {

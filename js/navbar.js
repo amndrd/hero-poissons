@@ -37,7 +37,8 @@ const FIXES = {
 export class Symbole {
   constructor(canvas, forme) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.survol = false; this.essai = 0; this.t = 0; this.eclat = 0; this.fixe = null;
-    this.changer(forme); this.retard.fill(1e9); this.v.fill(0); // éteint jusqu'à l'entrée
+    this.changer(forme); this.retard.fill(1e9); this.v.fill(0); // éteint jusqu'à l'entrée, et ses carrés pâles cachés aussi
+    this.debutPale = 1e9; this.pale = 0;
   }
   // Une autre forme (choisie dans symboles.html) : elle prend sa place, allumée.
   changer(forme) {
@@ -54,15 +55,18 @@ export class Symbole {
     this.sale = true;
   }
   // Les carrés s'allument un à un : un peu plus tôt à gauche, sinon au hasard.
-  allumer(depart, duree) { for (let k = 0; k < this.v.length; k++) { this.v[k] = 0; this.retard[k] = depart + ((k % this.w) / this.w) * duree * 0.35 + Math.random() * duree * 0.65; } this.sale = true; }
-  tout() { this.retard.fill(0); this.v.set(this.cible); this.sale = true; }
+  // Ses carrés pâles paraissent juste avant.
+  allumer(depart, duree) { this.debutPale = depart - 0.3; for (let k = 0; k < this.v.length; k++) { this.v[k] = 0; this.retard[k] = depart + ((k % this.w) / this.w) * duree * 0.35 + Math.random() * duree * 0.65; } this.sale = true; }
+  tout() { this.retard.fill(0); this.v.set(this.cible); this.debutPale = -1e9; this.pale = 1; this.sale = true; }
   // Rend vrai tant qu'il reste quelque chose à animer.
   avancer(dt, temps, animer) {
     if (this.fixe) this.cible = this.fixe.c;
     else if ((this.survol || this.essai > 0) && animer) { this.essai -= dt; this.t += dt; this.cible = this.forme.image(Math.floor(this.t / (this.forme.pas || PAS))).c; }
     else { this.t = 0; this.cible = this.forme.repos.c; }
     let bouge = (this.survol || this.essai > 0) && animer && !this.fixe;
-    const pas = dt / FONDU;
+    const pas = dt / FONDU, pale = Math.min(1, Math.max(0, (temps - this.debutPale) / 0.35));
+    if (pale !== this.pale) { this.pale = pale; this.sale = true; }
+    if (pale < 1) bouge = true;
     for (let k = 0; k < this.v.length; k++) {
       if (temps < this.retard[k]) { bouge = true; continue; }
       const d = this.cible[k] - this.v[k];
@@ -78,7 +82,7 @@ export class Symbole {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = i * (cs + gs), y = j * (cs + gs), a = v[j * w + i];
-      if (a < 1) { ctx.fillStyle = `rgba(255,255,255,${PALE * (1 - a)})`; ctx.fillRect(x + retrait, y + retrait, cs - 2 * retrait, cs - 2 * retrait); }
+      if (a < 1) { ctx.fillStyle = `rgba(255,255,255,${PALE * (1 - a) * this.pale})`; ctx.fillRect(x + retrait, y + retrait, cs - 2 * retrait, cs - 2 * retrait); }
       if (a > 0) { ctx.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${0.96 * a})`; ctx.fillRect(x, y, cs, cs); }
     }
   }
@@ -175,14 +179,18 @@ export class Navbar {
     }
   }
   // L'entrée : les symboles s'allument un à un, de gauche à droite, puis leurs mots apparaissent.
-  entree() {
+  // retard : en secondes (l'entrée de toute la hero, entree.js) ; deja : tout est allumé d'un coup.
+  entree(retard = 0, deja = false) {
     const calme = this.calme.matches, vu = c => (c.checkVisibility ? c.checkVisibility({ visibilityProperty: true }) : !!c.offsetParent);
     const visibles = this.symboles.filter(s => vu(s.canvas));
     this.barre.classList.remove('pret');
-    if (calme) { for (const s of this.symboles) s.tout(); this.barre.classList.add('pret'); this.lancer(); return; }
-    this.symboles.forEach(s => { const n = visibles.indexOf(s); s.allumer(this.temps + 0.35 + Math.max(0, n) * 0.12, 0.7); });
-    visibles.forEach((s, n) => s.canvas.closest('a, button')?.style.setProperty('--retard', `${0.75 + n * 0.12}s`));
-    requestAnimationFrame(() => requestAnimationFrame(() => this.barre.classList.add('pret')));
+    // Les mots suivent l'horloge de la barre (pas une transition CSS) : ils restent en phase avec les symboles, même filmés image par image.
+    const mot = s => s.canvas.closest('a, button')?.querySelector('span');
+    for (const s of this.symboles) { const m = mot(s); if (m) m.style.opacity = visibles.includes(s) ? '0' : ''; } // ceux du menu du téléphone, cachés, restent tels quels
+    if (calme || deja) { for (const s of this.symboles) s.tout(); this.mots = []; for (const s of this.symboles) { const m = mot(s); if (m) m.style.opacity = ''; } this.barre.classList.add('pret'); this.lancer(); return; }
+    this.symboles.forEach(s => { const n = visibles.indexOf(s); s.allumer(this.temps + retard + 0.35 + Math.max(0, n) * 0.12, 0.7); });
+    this.mots = visibles.map((s, n) => ({ el: mot(s), debut: this.temps + retard + 0.75 + n * 0.12 })).filter(m => m.el);
+    this.barre.classList.add('pret');
     this.lancer();
   }
   ouvrir(oui) {
@@ -203,6 +211,10 @@ export class Navbar {
       const dt = Math.max(0, Math.min(0.05, (maintenant - avant) / 1000)); avant = maintenant; this.temps += dt;
       const c = this.couleur(); let encore = c.vivante;
       for (const s of this.symboles) { if (s.avancer(dt, this.temps, this.r.animer && !this.calme.matches)) encore = true; s.dessiner(c); }
+      if (this.mots?.length) {
+        for (const m of this.mots) { const a = Math.min(1, Math.max(0, (this.temps - m.debut) / 0.7)); m.el.style.opacity = a >= 1 ? '' : String(a * a * (3 - 2 * a)); }
+        this.mots = this.mots.filter(m => this.temps < m.debut + 0.7); encore = true;
+      }
       this.boucle = encore ? requestAnimationFrame(image) : 0;
     };
     this.boucle = requestAnimationFrame(image);

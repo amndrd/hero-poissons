@@ -11,6 +11,7 @@ import { TitreTexte } from './titre-texte.js';
 import { Navbar } from './navbar.js';
 import { Ambiance } from './ambiance.js';
 import { Lumiere } from './lumiere.js';
+import { Entree } from './entree.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -33,17 +34,26 @@ const decor = $('fond-reglages') ? new Decor(rendu, $('fond-reglages'), $('fond-
 const titreTexte = $('titre-texte') ? new TitreTexte($('titre-texte'), $('titre-lecteur'), rendu, $('texte-reglages'), $('texte-ouvrir')) : null;
 if (decor) window.heroScene = scene;
 // fonds.html : la barre de navigation, ses symboles en carrés.
-if ($('nav-reglages')) window.heroNav = new Navbar(document.querySelector('.barre'), $('nav-reglages'), $('nav-ouvrir'));
+const nav = $('nav-reglages') ? window.heroNav = new Navbar(document.querySelector('.barre'), $('nav-reglages'), $('nav-ouvrir')) : null;
 // fonds.html : « Dessus » choisit les méduses seules (sans aucun poisson : elles arrivent tout de suite et restent), les méduses après les poissons, ou la fleur.
-const sceneDeBase = r.scene, poissonsDeBase = r.poissons, nageDeBase = r.dureePoissons;
+// Seules, elles naissent au moment que dit l'entrée (entree.js), de la façon qu'elle choisit.
+const sceneDeBase = r.scene, poissonsDeBase = r.poissons, nageDeBase = r.dureePoissons, apparitionDeBase = r.apparition;
 const accorder = () => {
   if (!decor) return;
   const seules = decor.r.scene === 'meduses';
-  r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; r.poissons = seules ? 0 : poissonsDeBase; r.dureePoissons = seules ? 0.4 : nageDeBase;
+  r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; r.poissons = seules ? 0 : poissonsDeBase;
+  r.dureePoissons = seules ? (entree ? 0 : 0.4) : nageDeBase; r.apparition = seules && entree ? entree.r.naissance : apparitionDeBase;
+  r.premiere = seules && entree ? entree.premiere : undefined; r.ecartFormes = seules && entree ? entree.ecartMeduses : undefined;
   if (W) peupler();
 };
 // La lumière de l'eau : des rayons depuis la surface et une neige marine, derrière les méduses (lumiere.js, bouton « Lumière »).
 const lumiere = $('lumiere-reglages') ? new Lumiere($('lumiere-reglages'), $('lumiere-ouvrir'), titreTexte) : null;
+// L'entrée de toute la hero : du noir, la lumière descend et révèle la neige, les méduses, le titre et la barre (entree.js, bouton « Entrée »).
+const entree = $('entree-reglages') ? new Entree($('entree-reglages'), $('entree-ouvrir'), {
+  lumiere, titre: titreTexte, nav,
+  relancer: () => { accorder(); if (vivant()) scene.arreter(); gouttes = []; },
+  toutDeSuite: () => { if (!vivant()) return; scene.arreter(); scene.lancer(); for (const a of scene.actes) { a.vers('vie'); a.matiere.remplir(); } },
+}) : null;
 // Autour des méduses : les premiers essais, quelques pixels de matière sur le noir (ambiance.js).
 const ambiance = decor ? new Ambiance() : null;
 accorder();
@@ -168,6 +178,7 @@ function peindre(dt, temps) {
   }
   flouter();
   lettres?.peindre(temps, { matiere, etincelle, flou, trace, part, corps, lueur, lueur2, dessus, accent });
+  entree?.avancer(temps);
   const fond = decor?.etat(dt, eau, goutte), titre = titreTexte?.peindre(temps, dt) || {};
   ambiance?.peindre(dt, decor.r, eau, goutte, scene, decor.force > 0.3 ? decor.pos : null, calme.matches);
   if (fond) fond.decoupe = titre.decoupe;
