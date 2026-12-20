@@ -32,8 +32,14 @@ const titreTexte = $('titre-texte') ? new TitreTexte($('titre-texte'), $('titre-
 if (decor) window.heroScene = scene;
 // fonds.html : la barre de navigation, ses symboles en carrés.
 if ($('nav-reglages')) window.heroNav = new Navbar(document.querySelector('.barre'), $('nav-reglages'), $('nav-ouvrir'));
-// fonds.html : « Dessus » choisit ce qui vient après les poissons, les méduses de la version ou la fleur.
-const sceneDeBase = r.scene, accorder = () => { if (decor) r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; };
+// fonds.html : « Dessus » choisit les méduses seules (sans aucun poisson : elles arrivent tout de suite et restent), les méduses après les poissons, ou la fleur.
+const sceneDeBase = r.scene, poissonsDeBase = r.poissons, nageDeBase = r.dureePoissons;
+const accorder = () => {
+  if (!decor) return;
+  const seules = decor.r.scene === 'meduses';
+  r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; r.poissons = seules ? 0 : poissonsDeBase; r.dureePoissons = seules ? 0.4 : nageDeBase;
+  if (W) peupler();
+};
 accorder();
 const vivant = () => !decor || decor.vivant; // sur fonds.html, les poissons et les méduses peuvent laisser la place à une fenêtre, ou au fond seul
 

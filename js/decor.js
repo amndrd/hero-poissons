@@ -13,7 +13,7 @@ const CLE = 'hero-fond';
 export const FOND = {
   version: 2,
   decor: 'aucun',
-  scene: 'meduses',  // meduses | fenetre | rien
+  scene: 'meduses',  // meduses (seules, sans poissons) | meduses-poissons | fleur | fenetre | rien
   survol: 'sillage',
   couleur: 'changeant', // la couleur des carrés de la souris (COULEURS)
   force: 0.35,       // lumière du fond (1 : tel quel), gardée pour chaque fond dans forces
@@ -21,7 +21,7 @@ export const FOND = {
   souris: 0.5,       // force de l'effet de la souris
   forces: { mur: 0.35 },
 };
-const SCENES = [['meduses', 'Les méduses, après les poissons'], ['fleur', 'La fleur, après les poissons'], ['fenetre', 'Une fenêtre s’ouvre dans le mur'], ['rien', 'Le fond seul']];
+const SCENES = [['meduses', 'Les méduses seules, sans poissons'], ['meduses-poissons', 'Les méduses, après les poissons'], ['fleur', 'La fleur, après les poissons'], ['fenetre', 'Une fenêtre s’ouvre dans le mur'], ['rien', 'Le fond seul']];
 const N = Object.fromEntries(DECORS.map(([cle], i) => [cle, i]));
 
 export class Decor {
@@ -39,7 +39,7 @@ export class Decor {
     this.monter(form, bouton);
     window.heroDecor = this; // pour les essais et les vidéos
   }
-  get vivant() { return this.r.scene === 'meduses' || this.r.scene === 'fleur'; }
+  get vivant() { return ['meduses', 'meduses-poissons', 'fleur'].includes(this.r.scene); }
   installer(W, H, casePx) { this.W = W; this.H = H; this.casePx = casePx; }
   rejouer() { this.tFenetre = 0; }
   async ouvrirImage(fichier) {
