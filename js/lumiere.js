@@ -5,15 +5,16 @@
 import { panneau, touche, charger } from './panneau.js';
 
 const CLE = 'hero-lumiere';
-// Les réglages par défaut : des rayons doux venus d'en haut à droite, au-dessus des méduses, et une neige légère.
+// Les réglages choisis par l'utilisateur le 20 décembre 2026 : des rayons cyan, discrets, venus d'en haut à droite au-dessus des méduses,
+// sans reflets à la surface, et une neige marine très clairsemée, en petits grains ; la souris ne touche pas aux grains.
 export const LUMIERE = {
   version: 2,
-  style: 'doux', emplacement: 'meduses',
-  rayons: true, nombre: 5, source: 0.7, ecart: 0.55, angle: -0.22, eventail: 0.4, largeur: 3.4, longueur: 1.25,
-  intensite: 1, douce: 0.6, trame: 0.25, tailleTrame: 0.5, poussiere: 1, taille: 2, densite: 0.3, halo: 0.5, scint: 1, vitesse: 1, surface: 0.35, bleuir: 0.6,
-  couleurRayons: 'clair',
-  neige: true, nDensite: 0.045, nTaille: 2, nLumiere: 0.55, nHalo: 0.35, nVitesse: 1, nCouches: 3, nDerive: 1, couleurNeige: 'clair',
-  opacite: 1, retrait: 0.85, titre: 0.75, souris: 1,
+  style: 'perso', emplacement: 'perso',
+  rayons: true, nombre: 5, source: 0.83, ecart: 0.5, angle: -0.23, eventail: 0.4, largeur: 3.8, longueur: 1.2,
+  intensite: 0.6, douce: 0.45, trame: 0.25, tailleTrame: 0.4, poussiere: 1, taille: 2, densite: 0.3, halo: 0.5, scint: 1, vitesse: 1, surface: 0, bleuir: 0.6,
+  couleurRayons: 'cyan',
+  neige: true, nDensite: 0.005, nTaille: 2, nLumiere: 0.4, nHalo: 0.25, nVitesse: 1, nCouches: 3, nDerive: 1, couleurNeige: 'clair',
+  opacite: 1, retrait: 0.85, titre: 0.5, souris: 0,
 };
 const COULEURS = [['clair', 'Bleu très pâle'], ['bleuvert', 'Bleu-vert'], ['cyan', 'Cyan'], ['bleu', 'Bleu'], ['vert', 'Vert d’eau'], ['blanc', 'Blanc'], ['or', 'Or']];
 const RGB = { clair: [0.68, 0.84, 1], bleuvert: [0.42, 0.86, 0.84], cyan: [0.45, 0.85, 1], bleu: [0.45, 0.62, 1], vert: [0.5, 0.92, 0.72], blanc: [1, 1, 1], or: [1, 0.86, 0.6] };
@@ -133,7 +134,7 @@ const RAYONS = [
   ['bleuir', 'Bleuit en profondeur', ...N(0, 1, 0.05, v => Math.round(v * 100) + ' %')],
 ];
 const NEIGE = [
-  ['nDensite', 'Nombre de grains', ...N(0.005, 0.3, 0.005, v => (v * 100).toFixed(1) + ' %')],
+  ['nDensite', 'Nombre de grains', ...N(0.001, 0.3, 0.001, v => (v * 100).toFixed(1) + ' %')],
   ['nTaille', 'Taille des grains', ...N(1, 6, 1, v => v + ' px')],
   ['nLumiere', 'Lumière', ...N(0, 2, 0.05, fois)],
   ['nHalo', 'Halo', ...N(0, 2, 0.05, fois)],

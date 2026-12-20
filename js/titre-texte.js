@@ -24,7 +24,7 @@ export const TRAITEMENTS = [
   ['decoupe', 'Découpé : les lettres montrent le fond net'],
 ];
 const APPARITIONS = [['pixels', 'Il sort des pixels'], ['fondu', 'Fondu'], ['aucune', 'Aucune : déjà là']];
-// Les réglages choisis par l'utilisateur le 19 décembre 2026 au soir.
+// Les réglages choisis par l'utilisateur le 19 décembre 2026 au soir, confirmés le 20.
 export const TEXTE = {
   phrase: 0,
   police: 'geist',
@@ -33,7 +33,7 @@ export const TEXTE = {
   taille: 0.95,     // 1 : environ 7 % de la largeur de l'écran
   apparition: 'pixels',
   duree: 2.2,       // secondes
-  survol: false,    // sous la souris, les lettres redeviennent des carrés
+  survol: false,    // sous la souris, les lettres redeviennent des carrés (essayé le 20 décembre, finalement non)
   calme: 0.3,       // derrière le titre, le fond s'assombrit
   hauteur: 0.5,     // milieu du titre, en part de la hauteur (sur un téléphone, il descend dans le bas de l'écran)
 };

@@ -20,7 +20,7 @@ export const FOND = {
   force: 0.35,       // lumière du fond (1 : tel quel), gardée pour chaque fond dans forces
   vitesse: 1,        // vitesse de son mouvement
   souris: 0.5,       // force de l'effet de la souris
-  forces: { mur: 0.35 },
+  forces: { mur: 0.35, aucun: 0.35, scintillements: 1, plancton: 1, reflets: 1, abysses: 1 }, // réglages du 20 décembre
   // Autour des méduses (ambiance.js) : quelques pixels sur le noir, pour qu'il ne fasse pas vide.
   ambiance: 'aucune', teinteAmbiance: 'bleuvert', zone: 'partout', densite: 1, eclatPixels: 1,
 };
