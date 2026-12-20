@@ -10,6 +10,7 @@ import { Decor } from './decor.js';
 import { TitreTexte } from './titre-texte.js';
 import { Navbar } from './navbar.js';
 import { Ambiance } from './ambiance.js';
+import { Lumiere } from './lumiere.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -41,7 +42,9 @@ const accorder = () => {
   r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; r.poissons = seules ? 0 : poissonsDeBase; r.dureePoissons = seules ? 0.4 : nageDeBase;
   if (W) peupler();
 };
-// Autour des méduses : quelques pixels sur le noir (ambiance.js).
+// La lumière de l'eau : des rayons depuis la surface et une neige marine, derrière les méduses (lumiere.js, bouton « Lumière »).
+const lumiere = $('lumiere-reglages') ? new Lumiere($('lumiere-reglages'), $('lumiere-ouvrir'), titreTexte) : null;
+// Autour des méduses : les premiers essais, quelques pixels de matière sur le noir (ambiance.js).
 const ambiance = decor ? new Ambiance() : null;
 accorder();
 const vivant = () => !decor || decor.vivant; // sur fonds.html, les poissons et les méduses peuvent laisser la place à une fenêtre, ou au fond seul
@@ -168,7 +171,7 @@ function peindre(dt, temps) {
   const fond = decor?.etat(dt, eau, goutte), titre = titreTexte?.peindre(temps, dt) || {};
   ambiance?.peindre(dt, decor.r, eau, goutte, scene, decor.force > 0.3 ? decor.pos : null, calme.matches);
   if (fond) fond.decoupe = titre.decoupe;
-  rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte: lettres?.halo, haloTexte: lettres?.couleurHalo(), lueur2: lueur2Active > 0 ? lueur2 : null, fins: lettres?.fins || titre.revele, calme: titre.calme, decor: fond }, r, temps, teinteLueur, teinteLueur2);
+  rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte: lettres?.halo, haloTexte: lettres?.couleurHalo(), lueur2: lueur2Active > 0 ? lueur2 : null, fins: lettres?.fins || titre.revele, calme: titre.calme, decor: fond, lumiere: lumiere?.etat(dt, decor?.pos, decor?.force ?? 0) }, r, temps, teinteLueur, teinteLueur2);
   if (r.reperes) reperes.dessiner(scene.actes.length ? [] : poissons.filter(p => !p.cache), scene.reperes(), r, dt);
 }
 

@@ -22,7 +22,7 @@ export const FOND = {
   souris: 0.5,       // force de l'effet de la souris
   forces: { mur: 0.35 },
   // Autour des méduses (ambiance.js) : quelques pixels sur le noir, pour qu'il ne fasse pas vide.
-  ambiance: 'neige', teinteAmbiance: 'bleuvert', zone: 'partout', densite: 1, eclatPixels: 1,
+  ambiance: 'aucune', teinteAmbiance: 'bleuvert', zone: 'partout', densite: 1, eclatPixels: 1,
 };
 const SCENES = [['meduses', 'Les méduses seules, sans poissons'], ['meduses-poissons', 'Les méduses, après les poissons'], ['fleur', 'La fleur, après les poissons'], ['fenetre', 'Une fenêtre s’ouvre dans le mur'], ['rien', 'Le fond seul']];
 const N = Object.fromEntries(DECORS.map(([cle], i) => [cle, i]));
@@ -218,7 +218,7 @@ export class Decor {
   monter(form, bouton) {
     if (!form) return;
     this.ui = panneau(form, bouton, this.r, CLE, {
-      listes: [['decor', 'Fond', DECORS], ['scene', 'Dessus', SCENES], ['ambiance', 'Autour des méduses', AMBIANCES], ['teinteAmbiance', 'Couleur des pixels', TEINTES], ['zone', 'Où', ZONES], ['survol', 'Au survol de la souris', SURVOLS], ['couleur', 'Couleur de la souris', COULEURS]],
+      listes: [['decor', 'Fond', DECORS], ['scene', 'Dessus', SCENES], ['ambiance', 'Autour des méduses (premiers essais)', AMBIANCES], ['teinteAmbiance', 'Couleur des pixels', TEINTES], ['zone', 'Où', ZONES], ['survol', 'Au survol de la souris', SURVOLS], ['couleur', 'Couleur de la souris', COULEURS]],
       curseurs: [
         ['force', 'Lumière du fond', 0.2, 1.8, 0.05, v => '× ' + v.toFixed(2)],
         ['vitesse', 'Mouvement du fond', 0, 3, 0.1, v => v ? '× ' + v.toFixed(1) : 'immobile'],

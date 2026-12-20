@@ -104,7 +104,7 @@ export class TitreTexte {
     for (let k = 0; k < couv.length; k++) couv[k] /= 255 * px * px;
     // La zone : les lettres et ce qui les entoure (le halo, le relief).
     const marge = Math.ceil((r.traitement === 'halo' ? 0.55 : 0.18) * fs / px) + 1;
-    const zone = { i0: Math.max(0, i0 - marge), i1: Math.min(W - 1, i1 + marge), j0: Math.max(0, j0 - marge), j1: Math.min(H - 1, j1 + marge) };
+    const zone = this.zoneTitre = { i0: Math.max(0, i0 - marge), i1: Math.min(W - 1, i1 + marge), j0: Math.max(0, j0 - marge), j1: Math.min(H - 1, j1 + marge) }; // aussi pour lumiere.js
     const ks = [], tOn = [], tNet = [], valeur = [];
     for (let j = zone.j0; j <= zone.j1; j++) for (let i = zone.i0; i <= zone.i1; i++) {
       const k = j * W + i, h = hasard(k), h2 = hasard(k ^ 0x9e37), u = (i - zone.i0) / Math.max(1, zone.i1 - zone.i0);

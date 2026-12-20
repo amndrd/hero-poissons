@@ -12,6 +12,7 @@
 // Une case du titre a 128 dans son accent, plus 64 (chiffre seul) ou 32 (chiffre sur le carré), plus 16 (sans ligne), plus le rang de l'encre.
 import { ACCENTS } from './reglages.js';
 import { GLSL as DECORS } from './decors.js';
+import { GLSL as LUMIERE } from './lumiere.js';
 
 const SIGNES = '0123456789{}<>/;=()[]+*#&$';
 const PLAGES = { chiffres: [0, 10], binaire: [0, 2], code: [0, SIGNES.length] };
@@ -30,6 +31,7 @@ uniform int decor, decorNet, fenetreImage; uniform float decorForce, decorTemps,
 uniform sampler2D decorCase, masque;
 out vec4 sortie;
 ${DECORS}
+${LUMIERE}
 
 uint brouiller(uint x){ x = x * 747796405u + 2891336453u; x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u; return (x >> 22u) ^ x; }
 vec3 rangee(float v, float n){ return texture(palette, vec2((clamp(v, 0., 1.) * 255. + .5) / 256., (n + .5) / ${RANGEES}.)).rgb; }
@@ -75,6 +77,11 @@ void main(){
   fond = fort(fond, mix(papierCase, teinteLueur, lf * halo));
   fond = fort(fond, mix(papierCase, teinteLueur2, lf2 * halo));
   fond += x4.r * haloTexte;
+  // La lumière de l'eau (lumiere.js), derrière les méduses : elle s'efface sur elles et autour d'elles, en douceur.
+  if (lOn != 0) {
+    vec4 ch = texture(champ, q / grille);
+    fond += lumiereFond(q, clamp(max(smoothstep(.2, .6, ch.r), smoothstep(.08, .5, ch.b) * lP[1]), 0., 1.));
+  }
   bool chaud = t.g > .12;
   float plein = chaud ? 1. : t.r;
   vec3 couleur = fond;
@@ -156,7 +163,7 @@ export class Rendu {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['champ', 'palette', 'signes', 'formes', 'grille', 'carre', 'hauteur', 'halo', 'trait', 'temps', 'style', 'plage', 'teinteLueur', 'teinteLueur2', 'papier', 'ombre', 'signeContraste', 'sombre', 'texte', 'haloTexte', 'decor', 'decorNet', 'fenetreImage', 'decorForce', 'ouverture', 'fenetre', 'decorTemps', 'decoupe', 'ecran', 'decorCase', 'masque', 'image', 'imageTaille']) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['champ', 'palette', 'signes', 'formes', 'grille', 'carre', 'hauteur', 'halo', 'trait', 'temps', 'style', 'plage', 'teinteLueur', 'teinteLueur2', 'papier', 'ombre', 'signeContraste', 'sombre', 'texte', 'haloTexte', 'decor', 'decorNet', 'fenetreImage', 'decorForce', 'ouverture', 'fenetre', 'decorTemps', 'decoupe', 'ecran', 'decorCase', 'masque', 'image', 'imageTaille', 'lOn', 'lT', 'lSouris', 'lTitre', 'rP', 'nP', 'lP', 'rC', 'nC']) this.u[n] = gl.getUniformLocation(prog, n);
     this.texture(0, gl.LINEAR); this.texture(1, gl.NEAREST);
     const rangees = [theme.couleurs, theme.etincelle, ...theme.accents.map(a => a.degrade), theme.encre, theme.lumiere];
     if (rangees.length !== RANGEES) throw new Error(`le thème doit donner ${RANGEES} dégradés`);
@@ -223,7 +230,7 @@ export class Rendu {
     this.graver();
     return { W: this.W, H: this.H, casePx: this.px / dpr };
   }
-  dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte, haloTexte, lueur2, fins, calme, decor }, r, temps, teinteLueur, teinteLueur2 = teinteLueur) {
+  dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte, haloTexte, lueur2, fins, calme, decor, lumiere }, r, temps, teinteLueur, teinteLueur2 = teinteLueur) {
     const gl = this.gl, o = this.octets, f = this.octets2;
     for (let k = 0, i = 0; k < matiere.length; k++, i += 4) {
       o[i] = matiere[k] * 255; o[i + 1] = etincelle[k] * 255; o[i + 2] = Math.min(1, flou[k]) * 255; o[i + 3] = trace[k] * 255;
@@ -253,6 +260,11 @@ export class Rendu {
     gl.uniform1f(this.u.decorTemps, d.temps || 0);
     gl.uniform1f(this.u.ouverture, d.ouverture || 0); gl.uniform4f(this.u.fenetre, ...(d.fenetre || [0, 0, 1, 1]));
     gl.uniform1f(this.u.decoupe, d.decoupe || 0); gl.uniform1i(this.u.fenetreImage, d.fenetreImage || 0); gl.uniform2f(this.u.imageTaille, ...this.imageTaille);
+    const l = lumiere; gl.uniform1i(this.u.lOn, l ? l.on : 0);
+    if (l) {
+      gl.uniform1f(this.u.lT, l.t % 3600); gl.uniform2f(this.u.lSouris, ...l.souris); gl.uniform4f(this.u.lTitre, ...l.titre);
+      gl.uniform1fv(this.u.rP, l.rP); gl.uniform1fv(this.u.nP, l.nP); gl.uniform1fv(this.u.lP, l.lP); gl.uniform3f(this.u.rC, ...l.rC); gl.uniform3f(this.u.nC, ...l.nC);
+    }
     gl.uniform3f(this.u.haloTexte, ...(texte && haloTexte ? haloTexte : [0, 0, 0]));
     gl.uniform3f(this.u.teinteLueur, ...teinteLueur); gl.uniform3f(this.u.teinteLueur2, ...teinteLueur2); gl.uniform1f(this.u.halo, r.halo); gl.uniform1f(this.u.temps, temps % 3600);
     gl.uniform1i(this.u.style, STYLES[r.style] ?? 2); gl.uniform2i(this.u.plage, ...(PLAGES[r.signes] || PLAGES.chiffres));
