@@ -18,12 +18,27 @@
   <canvas id="reperes" aria-hidden="true"></canvas>
   <canvas id="titre-texte" aria-hidden="true"></canvas>
   <h1 id="titre-lecteur" class="lecteur" lang="en"></h1>
+  <!-- La barre de navigation : des liens en blanc, chacun avec son symbole en carrés (navbar.js). Les mots sont provisoires. -->
+  <header class="barre" lang="en">
+    <a class="marque" href="#" aria-label="Home"><canvas data-symbole="meduse" aria-hidden="true"></canvas></a>
+    <nav class="nav" id="nav-liens" aria-label="Main">
+      <ul>
+        <li><a href="#work"><canvas data-lien="work" aria-hidden="true"></canvas><span>Work</span></a></li>
+        <li><a href="#services"><canvas data-lien="services" aria-hidden="true"></canvas><span>Services</span></a></li>
+        <li><a href="#about"><canvas data-lien="about" aria-hidden="true"></canvas><span>About</span></a></li>
+        <li><a href="#contact"><canvas data-lien="contact" aria-hidden="true"></canvas><span>Contact</span></a></li>
+      </ul>
+    </nav>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav-liens"><canvas data-symbole="menu" aria-hidden="true"></canvas><span>Menu</span></button>
+  </header>
 </section>
 
 <button id="fond-ouvrir" class="ouvrir" type="button" aria-expanded="false" aria-controls="fond-reglages">Fond</button>
 <form id="fond-reglages" class="reglages" hidden></form>
 <button id="texte-ouvrir" class="ouvrir titre-ouvrir" type="button" aria-expanded="false" aria-controls="texte-reglages">Titre</button>
 <form id="texte-reglages" class="reglages titre-reglages" hidden></form>
+<button id="nav-ouvrir" class="ouvrir nav-ouvrir" type="button" aria-expanded="false" aria-controls="nav-reglages">Nav</button>
+<form id="nav-reglages" class="reglages nav-reglages" hidden></form>
 
 <script type="module" src="js/main.js"></script>
 </body>

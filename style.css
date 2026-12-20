@@ -45,3 +45,48 @@ body { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #05071c;
 
 /* fonds.html : le titre en vrai texte, dessiné par-dessus le fond en pixels */
 #titre-texte { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* fonds.html : la barre de navigation. Des liens en blanc, chacun avec son symbole en carrés (navbar.js).
+   --marge : la marge du titre (7 % de la largeur, sur la grille) ; --case : un carré de la grille du fond. */
+.barre {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(var(--case, 8px) * 3) var(--marge, 80px) 0;
+  font: 450 15px/1 "Geist", system-ui, sans-serif; letter-spacing: -0.005em; color: #fff;
+  pointer-events: none;
+}
+.barre a, .barre button { pointer-events: auto; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.barre canvas { display: block; flex: none; }
+.marque { display: block; padding: 6px 0; }
+.barre.sans-logo .marque { visibility: hidden; }
+.nav ul { list-style: none; padding: 0; display: flex; gap: 40px; }
+.nav a, .menu { display: inline-flex; align-items: center; gap: 11px; padding: 6px 0; }
+.nav a span, .menu span { color: rgba(255, 255, 255, .8); transition: color .18s; }
+.nav a:hover span, .nav a:focus-visible span, .menu:hover span, .menu:focus-visible span { color: #fff; }
+.barre a:focus-visible, .menu:focus-visible { outline: 1px solid rgba(255, 255, 255, .6); outline-offset: 5px; }
+.barre[data-place="centre"] .nav { position: absolute; left: 50%; transform: translateX(-50%); }
+/* L'entrée : les mots apparaissent après leurs symboles (--retard, réglé par navbar.js). */
+.barre a span, .menu span { opacity: 0; transition: color .18s, opacity .7s ease var(--retard, 0s); }
+.barre.pret a span, .barre.pret .menu span { opacity: 1; }
+.menu { display: none; font: inherit; background: none; border: 0; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .barre a span, .menu span { transition: none; } }
+
+/* Sur un téléphone : un bouton « Menu » ; la liste s'ouvre sur tout l'écran, en grand. */
+@media (max-width: 720px) {
+  .menu { display: inline-flex; position: relative; z-index: 1; }
+  .marque { position: relative; z-index: 1; }
+  .barre[data-place] .nav {
+    position: fixed; inset: 0; transform: none; left: 0;
+    padding: calc(var(--case, 8px) * 12) var(--marge, 24px) 0;
+    background: rgba(10, 10, 10, .94); visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s;
+  }
+  .barre.ouverte .nav { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .25s; }
+  .nav ul { flex-direction: column; gap: 26px; font-size: 30px; letter-spacing: -0.015em; }
+  .nav a { gap: 18px; }
+  .nav canvas { --carre: 5; }
+}
+
+/* Le bouton du panneau de la barre, entre « Fond » et « Titre ». */
+.nav-ouvrir { left: 50%; transform: translateX(-50%); }
+/* Son panneau à droite, sous la barre : on voit les symboles changer pendant qu'on les choisit. */
+.nav-reglages { left: auto; right: 16px; bottom: 60px; max-height: calc(100vh - 150px); max-height: calc(100svh - 150px); }

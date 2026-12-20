@@ -8,6 +8,7 @@ import { Depot } from './matiere.js';
 import { Lettres } from './lettres.js';
 import { Decor } from './decor.js';
 import { TitreTexte } from './titre-texte.js';
+import { Navbar } from './navbar.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -29,6 +30,8 @@ const $ = id => document.getElementById(id);
 const decor = $('fond-reglages') ? new Decor(rendu, $('fond-reglages'), $('fond-ouvrir'), () => { accorder(); if (decor.vivant) scene.rejouer(); else { scene.arreter(); gouttes = []; } }) : null;
 const titreTexte = $('titre-texte') ? new TitreTexte($('titre-texte'), $('titre-lecteur'), rendu, $('texte-reglages'), $('texte-ouvrir')) : null;
 if (decor) window.heroScene = scene;
+// fonds.html : la barre de navigation, ses symboles en carrés.
+if ($('nav-reglages')) window.heroNav = new Navbar(document.querySelector('.barre'), $('nav-reglages'), $('nav-ouvrir'));
 // fonds.html : « Dessus » choisit ce qui vient après les poissons, les méduses de la version ou la fleur.
 const sceneDeBase = r.scene, accorder = () => { if (decor) r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; };
 accorder();
