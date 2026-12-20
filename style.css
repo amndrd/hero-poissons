@@ -102,3 +102,7 @@ body { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #05071c;
 /* Le panneau « Entrée » (entree.js), à gauche de « Titre » : les moments de l'entrée de la hero. */
 .entree-ouvrir { left: auto; right: 92px; }
 .entree-reglages { left: auto; right: 16px; max-height: calc(100vh - 150px); max-height: calc(100svh - 150px); } /* sous la barre, comme celui de la barre */
+
+/* Quelle version de la page règle le panneau : l'ordinateur ou le téléphone (main.js). */
+.reglages .appareil { margin: 0; color: #2a5cc4; font-weight: 600; }
+.sombre .reglages .appareil { color: #6ea2f8; }

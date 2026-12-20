@@ -2,9 +2,9 @@
 // Ce n'est pas de la matière : le shader (rendu.js) la calcule à chaque pixel, pour qu'elle se distingue des carrés des méduses.
 // Ses grains sont de petits carrés nets (1 à 6 px, contre 8 pour une case), sa lumière peut être douce ou tramée en petits pixels ;
 // autour des méduses et derrière le titre, elle s'efface en douceur. Le bouton « Lumière » règle tout (clé hero-lumiere).
-import { panneau, touche, charger } from './panneau.js';
+import { panneau, touche, charger, cleAppareil, surTelephone } from './panneau.js';
 
-const CLE = 'hero-lumiere';
+const CLE = cleAppareil('hero-lumiere'); // ceux de l'ordinateur ou ceux du téléphone
 // Les réglages choisis par l'utilisateur le 20 décembre 2026 : des rayons cyan, discrets, venus d'en haut à droite au-dessus des méduses,
 // sans reflets à la surface, et une neige marine très clairsemée, en petits grains ; la souris ne touche pas aux grains.
 export const LUMIERE = {
@@ -16,6 +16,9 @@ export const LUMIERE = {
   neige: true, nDensite: 0.005, nTaille: 2, nLumiere: 0.4, nHalo: 0.25, nVitesse: 1, nCouches: 3, nDerive: 1, couleurNeige: 'clair',
   opacite: 1, retrait: 0.85, titre: 0.5, souris: 0,
 };
+// Sur le téléphone (réglages du 20 décembre) : trois rayons au lieu de cinq.
+export const LUMIERE_TEL = { ...LUMIERE, nombre: 3 };
+const DEFAUTS = surTelephone() ? LUMIERE_TEL : LUMIERE;
 const COULEURS = [['clair', 'Bleu très pâle'], ['bleuvert', 'Bleu-vert'], ['cyan', 'Cyan'], ['bleu', 'Bleu'], ['vert', 'Vert d’eau'], ['blanc', 'Blanc'], ['or', 'Or']];
 const RGB = { clair: [0.68, 0.84, 1], bleuvert: [0.42, 0.86, 0.84], cyan: [0.45, 0.85, 1], bleu: [0.45, 0.62, 1], vert: [0.5, 0.92, 0.72], blanc: [1, 1, 1], or: [1, 0.86, 0.6] };
 // Quatre styles tout faits : ils règlent la façon de montrer la lumière ; le reste des réglages ne change pas.
@@ -155,8 +158,8 @@ const ENSEMBLE = [
 
 export class Lumiere {
   constructor(form, bouton, titre) {
-    this.r = charger(CLE, LUMIERE); this.t = 0; this.titre = titre; this.calme = matchMedia('(prefers-reduced-motion: reduce)');
-    if (this.r.version !== LUMIERE.version) this.r = { ...LUMIERE };
+    this.r = charger(CLE, DEFAUTS); this.t = 0; this.titre = titre; this.calme = matchMedia('(prefers-reduced-motion: reduce)');
+    if (this.r.version !== DEFAUTS.version) this.r = { ...DEFAUTS };
     this.rP = new Float32Array(19); this.nP = new Float32Array(7); this.lP = new Float32Array(4);
     this.entree = [2, 1, 2, 0]; this.fondu = [1, 1, 1, 1]; // l'entrée (entree.js) : tout est là tant qu'elle ne dit rien
     if (form) this.monter(form, bouton);
@@ -193,7 +196,7 @@ export class Lumiere {
     const s3 = section('Ensemble');
     const ui = panneau(s3, faux, r, CLE, { curseurs: ENSEMBLE }, () => {}); maj.push(ui);
     const tout = () => maj.forEach(m => m.afficher());
-    ui.bouton('Réinitialiser', () => { Object.assign(r, LUMIERE); sauver(); tout(); });
+    ui.bouton('Réinitialiser', () => { Object.assign(r, DEFAUTS); sauver(); tout(); });
     ui.bouton('Copier', async e => {
       const b = e.currentTarget; let ok = true; try { await navigator.clipboard.writeText(JSON.stringify(r)); } catch { ok = false; }
       b.textContent = ok ? 'Copié' : 'Copie refusée'; setTimeout(() => { b.textContent = 'Copier'; }, 1400);

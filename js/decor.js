@@ -3,11 +3,11 @@
 // elle nage, un petit banc la suit, des vagues ou un sillage en V partent d'elle, ou elle sème des étincelles. Ces carrés passent par goutte() (main.js).
 import { DECORS, SURVOLS, COULEURS, TABLEAUX } from './decors.js';
 import { ACCENTS } from './reglages.js';
-import { panneau, suivant, touche, charger } from './panneau.js';
+import { panneau, suivant, touche, charger, cleAppareil } from './panneau.js';
 import { AMBIANCES, TEINTES, ZONES } from './ambiance.js';
 import { etroit } from './scene.js';
 
-const CLE = 'hero-fond';
+const CLE = cleAppareil('hero-fond'); // ceux de l'ordinateur ou ceux du téléphone (les mêmes par défaut)
 // Les réglages choisis par l'utilisateur le 19 décembre 2026 au soir : le noir sans pixels (decor 'aucun'), les méduses (le seul rendu de la hero),
 // la souris qui nage en couleurs changeantes, à demi-force.
 // version : quand elle change, le fond gardé dans le navigateur reprend celui-ci.

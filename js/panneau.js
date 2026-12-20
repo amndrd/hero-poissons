@@ -55,6 +55,12 @@ export function touche(f) {
   });
 }
 
+// Deux versions de fonds.html : l'ordinateur et le téléphone (moins de 480 px de large), chacune avec ses réglages.
+// Ceux du téléphone sont gardés sous la même clé, suivie de « -telephone ». La version se choisit à l'ouverture de la page.
+export const TELEPHONE = matchMedia('(max-width: 479px)');
+export const surTelephone = () => TELEPHONE.matches;
+export const cleAppareil = cle => (surTelephone() ? cle + '-telephone' : cle);
+
 export function charger(cle, defauts) {
   try { return { ...defauts, ...JSON.parse(localStorage.getItem(cle) || '{}') }; } catch { return { ...defauts }; }
 }

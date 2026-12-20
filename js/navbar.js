@@ -2,10 +2,10 @@
 // Un symbole est une grille de 5 × 5 carrés, comme celle du fond : les carrés éteints restent visibles, très pâles,
 // ceux qui sont allumés dessinent le symbole. À l'ouverture de la page, ils s'allument un à un, comme le titre sort des pixels ;
 // au survol (ou au clavier), le symbole s'anime image par image, en pas de pixels : chacun a son petit film.
-import { panneau, suivant, touche, charger } from './panneau.js';
+import { panneau, suivant, touche, charger, cleAppareil } from './panneau.js';
 import { CATALOGUE, PAR_DEFAUT, COMBINAISONS, NUMERO, GROUPES, LIENS, marque, grille } from './symboles.js';
 
-const CLE = 'hero-nav';
+const CLE = cleAppareil('hero-nav'); // ceux de l'ordinateur ou ceux du téléphone (les mêmes par défaut)
 export const NAV = {
   couleur: 'blanc',  // les carrés allumés au survol : blanc | meduse | changeant
   place: 'droite',   // droite | centre : où sont les liens
@@ -162,7 +162,7 @@ export class Navbar {
   appliquer() { this.barre.dataset.place = this.r.place; this.barre.classList.toggle('sans-logo', !this.r.logo); }
   // Les marges : celles du titre (7 % de la largeur, sur une colonne de la grille ; 3 carrés sur un téléphone), le haut sur une rangée.
   ajuster() {
-    const dpr = Math.min(devicePixelRatio || 1, 2), px = Math.max(2, Math.round(8 * dpr)), L = Math.round(innerWidth * dpr), tel = Math.ceil(L / px) < 50;
+    const dpr = Math.min(devicePixelRatio || 1, 2), px = Math.max(2, Math.round(8 * dpr)), L = Math.round(innerWidth * dpr), tel = Math.ceil(L / px) < 60; // comme etroit (scene.js)
     const marge = (tel ? 3 : Math.round((L * 0.07) / px)) * px / dpr;
     this.barre.style.setProperty('--marge', `${marge}px`); this.barre.style.setProperty('--case', `${px / dpr}px`);
     for (const s of this.symboles) s.ajuster(dpr);

@@ -12,6 +12,7 @@ import { Navbar } from './navbar.js';
 import { Ambiance } from './ambiance.js';
 import { Lumiere } from './lumiere.js';
 import { Entree } from './entree.js';
+import { TELEPHONE } from './panneau.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -211,6 +212,14 @@ function image(t) {
   for (let k = 0; k < n; k++) avancer(dt / n);
   peindre(dt, t / 1000);
   requestAnimationFrame(image);
+}
+
+// fonds.html a deux versions, l'ordinateur et le téléphone, chacune avec ses réglages (panneau.js) : chaque panneau dit laquelle il règle,
+// et passer de l'une à l'autre (en rétrécissant la fenêtre, en tournant une tablette) recharge la page avec les siens.
+if (decor) {
+  const nom = TELEPHONE.matches ? 'Réglages du téléphone' : 'Réglages de l’ordinateur';
+  for (const f of document.querySelectorAll('.reglages')) f.prepend(Object.assign(document.createElement('p'), { className: 'appareil', textContent: nom }));
+  TELEPHONE.addEventListener('change', () => location.reload());
 }
 
 new ResizeObserver(installer).observe(canvas);

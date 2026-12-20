@@ -2,9 +2,9 @@
 // Les boutons d'une carte mettent son symbole sur un lien de la barre ; le choix est gardé dans hero-nav, que lit navbar.js.
 import { CATALOGUE, PAR_DEFAUT, LIENS, GROUPES, NUMERO, marque } from './symboles.js';
 import { Symbole } from './navbar.js';
-import { charger } from './panneau.js';
+import { charger, cleAppareil } from './panneau.js';
 
-const CLE = 'hero-nav';
+const CLE = cleAppareil('hero-nav'); // comme la barre : ceux de l'ordinateur ou ceux du téléphone
 if (new URLSearchParams(location.search).has('planche')) document.body.classList.add('planche');
 const BLANC = { rgb: [255, 255, 255], vivante: false };
 const nomDe = Object.fromEntries(LIENS);

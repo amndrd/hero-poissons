@@ -29,7 +29,7 @@ const BLANC = 0.8, PATIENCE = 5, RETOUR = 0.4;
 const MILIEU = 0.52, MILIEU_TEL = 0.42; // sur un téléphone, un peu plus haut : le titre est en dessous
 // Au repos, les formes s'arrêtent à ce bord droit (en part de la largeur) : en nageant ou en volant, elles s'en approchent encore un peu.
 const BORD = 0.87;
-export const etroit = W => W < 50; // téléphone : une seule forme
+export const etroit = W => W < 60; // téléphone (moins de 480 px, comme TELEPHONE dans panneau.js) : une seule forme
 // Le nombre de poissons qui restent en liberté pendant que les formes sont là.
 const libres = (W, n) => (etroit(W) || n < 6 ? 2 : Math.max(3, Math.round(n * 0.35)));
 

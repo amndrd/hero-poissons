@@ -3,10 +3,10 @@
 // En apparaissant, il sort des pixels : chaque case devient d'abord un carré blanc, comme le titre en pixels, puis montre la lettre nette.
 // Sous la souris, les lettres peuvent redevenir des carrés. Il dit aussi au rendu où calmer le fond derrière lui (calme) et où sont les lettres découpées.
 import { PHRASES } from './lettres.js';
-import { panneau, suivant, touche, charger } from './panneau.js';
+import { panneau, suivant, touche, charger, cleAppareil, surTelephone } from './panneau.js';
 import { etroit } from './scene.js';
 
-const CLE = 'hero-titre-texte';
+const CLE = cleAppareil('hero-titre-texte'); // ceux de l'ordinateur ou ceux du téléphone
 export const POLICES = {
   geist: { nom: 'Geist', famille: '"Geist"', graisses: [300, 800], graisse: 550, echelle: 1, interligne: 1.04, approche: -0.035 },
   instrument: { nom: 'Instrument Serif', famille: '"Instrument Serif"', graisses: [400, 400], graisse: 400, echelle: 1.22, interligne: 0.98, approche: -0.01 },
@@ -37,11 +37,14 @@ export const TEXTE = {
   calme: 0.3,       // derrière le titre, le fond s'assombrit
   hauteur: 0.5,     // milieu du titre, en part de la hauteur (sur un téléphone, il descend dans le bas de l'écran)
 };
+// Sur le téléphone (réglages du 20 décembre) : le titre apparaît en fondu.
+export const TEXTE_TEL = { ...TEXTE, apparition: 'fondu' };
+const DEFAUTS = surTelephone() ? TEXTE_TEL : TEXTE;
 const HAUT_TEL = 0.73;
 
 export class TitreTexte {
   constructor(canvas, h1, rendu, form, bouton) {
-    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.h1 = h1; this.rendu = rendu; this.r = charger(CLE, TEXTE);
+    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.h1 = h1; this.rendu = rendu; this.r = charger(CLE, DEFAUTS);
     this.calme = matchMedia('(prefers-reduced-motion: reduce)');
     this.souris = null; this.debut = null; this.version = 0; this.cases = null;
     addEventListener('pointermove', e => { if (e.pointerType !== 'touch') this.souris = [e.clientX, e.clientY]; });
@@ -203,7 +206,7 @@ export class TitreTexte {
       if (['apparition', 'duree', 'phrase', 'police', 'traitement'].includes(cle)) this.rejouer();
     });
     this.ui.bouton('Rejouer l’apparition (R)', () => this.rejouer(), true);
-    this.ui.bouton('Réinitialiser', () => { Object.assign(r, TEXTE); this.ui.afficher(); this.ui.sauver(); this.preparer(); this.rejouer(); });
+    this.ui.bouton('Réinitialiser', () => { Object.assign(r, DEFAUTS); this.ui.afficher(); this.ui.sauver(); this.preparer(); this.rejouer(); });
     this.ui.copier();
     // R : rejouer ; P : la police suivante ; T : le traitement suivant.
     touche(k => {

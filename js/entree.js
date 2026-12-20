@@ -2,9 +2,9 @@
 // Le fond (la lumière et la neige marine) apparaît en fondu, en même temps que naissent les méduses ; puis le titre sort des pixels
 // et la barre s'allume, symbole après symbole. Le fond peut aussi s'allumer grain par grain, ou la lumière descendre de la surface.
 // Une seule horloge règle le tout ; le bouton « Entrée » règle chaque moment (clé hero-entree). E : rejouer.
-import { panneau, touche, charger } from './panneau.js';
+import { panneau, touche, charger, cleAppareil, surTelephone } from './panneau.js';
 
-const CLE = 'hero-entree';
+const CLE = cleAppareil('hero-entree'); // ceux de l'ordinateur ou ceux du téléphone
 export const ENTREE = {
   version: 3,          // 2 : le fond et les méduses en même temps ; 3 : le fond en fondu (demandés le 20 décembre) ; les moments ci-dessous sont ceux de l'utilisateur
   scenario: 'lumiere',  // lumiere | aucune (tout est déjà là, pour régler le reste)
@@ -20,6 +20,9 @@ export const ENTREE = {
   titre: 0.8,           // le titre sort des pixels
   nav: 1.5,             // la barre s'allume
 };
+// Sur le téléphone (réglages du 20 décembre) : le titre arrive plus tôt.
+export const ENTREE_TEL = { ...ENTREE, titre: 0.4 };
+const DEFAUTS = surTelephone() ? ENTREE_TEL : ENTREE;
 const SCENARIOS = [['lumiere', 'Du noir, puis tout apparaît'], ['aucune', 'Aucune : tout est déjà là']];
 const FONDS = [['fondu', 'En fondu'], ['grains', 'Grain par grain, dans une lumière qui se lève'], ['descente', 'La lumière descend de la surface']];
 const NAISSANCES = [['vague', 'Une vague les dessine, du haut aux filaments'], ['chiffres', 'Case par case'], ['surface', 'Elles remontent des profondeurs']];
@@ -44,8 +47,8 @@ const sortie = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3; // vite au débu
 export class Entree {
   // parts : la lumière, le titre, la barre, et deux fonctions de main.js (relancer les méduses ; tout afficher d'un coup).
   constructor(form, bouton, parts) {
-    this.parts = parts; this.r = charger(CLE, ENTREE); this.calme = matchMedia('(prefers-reduced-motion: reduce)');
-    if (this.r.version !== ENTREE.version) this.r = { ...ENTREE };
+    this.parts = parts; this.r = charger(CLE, DEFAUTS); this.calme = matchMedia('(prefers-reduced-motion: reduce)');
+    if (this.r.version !== DEFAUTS.version) this.r = { ...DEFAUTS };
     this.debut = null; this.t = 0;
     if (form) this.monter(form, bouton);
     window.heroEntree = this; // pour les essais et les vidéos
@@ -84,7 +87,7 @@ export class Entree {
     const r = this.r;
     const ui = this.ui = panneau(form, bouton, r, CLE, { listes: [['scenario', 'L’entrée', SCENARIOS], ['fond', 'Le fond apparaît', FONDS], ['naissance', 'Les méduses naissent', NAISSANCES]], curseurs: CURSEURS }, () => this.rejouer());
     ui.bouton('Rejouer l’entrée (E)', () => this.rejouer(), true);
-    ui.bouton('Réinitialiser', () => { Object.assign(r, ENTREE); ui.afficher(); ui.sauver(); this.rejouer(); });
+    ui.bouton('Réinitialiser', () => { Object.assign(r, DEFAUTS); ui.afficher(); ui.sauver(); this.rejouer(); });
     ui.copier();
     touche(k => {
       if (k === 'e') this.rejouer();
