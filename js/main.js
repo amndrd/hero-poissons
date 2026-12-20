@@ -9,6 +9,7 @@ import { Lettres } from './lettres.js';
 import { Decor } from './decor.js';
 import { TitreTexte } from './titre-texte.js';
 import { Navbar } from './navbar.js';
+import { Ambiance } from './ambiance.js';
 
 const canvas = document.getElementById('eau');
 const r = chargerReglages();
@@ -40,6 +41,8 @@ const accorder = () => {
   r.scene = decor.r.scene === 'fleur' ? 'fleur' : sceneDeBase; r.poissons = seules ? 0 : poissonsDeBase; r.dureePoissons = seules ? 0.4 : nageDeBase;
   if (W) peupler();
 };
+// Autour des méduses : quelques pixels sur le noir (ambiance.js).
+const ambiance = decor ? new Ambiance() : null;
 accorder();
 const vivant = () => !decor || decor.vivant; // sur fonds.html, les poissons et les méduses peuvent laisser la place à une fenêtre, ou au fond seul
 
@@ -54,7 +57,7 @@ function installer() {
   peupler();
   scene.installer(W, H);
   lettres?.installer(W, H);
-  decor?.installer(W, H, casePx); titreTexte?.installer(W, H, casePx);
+  decor?.installer(W, H, casePx); titreTexte?.installer(W, H, casePx); ambiance?.installer(W, H);
 }
 function peupler() {
   const n = Math.max(etroit(W) ? Math.min(4, r.poissons) : r.poissons, Math.round(r.poissons * W * H / 6600));
@@ -163,6 +166,7 @@ function peindre(dt, temps) {
   flouter();
   lettres?.peindre(temps, { matiere, etincelle, flou, trace, part, corps, lueur, lueur2, dessus, accent });
   const fond = decor?.etat(dt, eau, goutte), titre = titreTexte?.peindre(temps, dt) || {};
+  ambiance?.peindre(dt, decor.r, eau, goutte, scene, decor.force > 0.3 ? decor.pos : null, calme.matches);
   if (fond) fond.decoupe = titre.decoupe;
   rendu.dessiner({ matiere, etincelle, flou, trace, part, corps, lueur, accent, texte: lettres?.halo, haloTexte: lettres?.couleurHalo(), lueur2: lueur2Active > 0 ? lueur2 : null, fins: lettres?.fins || titre.revele, calme: titre.calme, decor: fond }, r, temps, teinteLueur, teinteLueur2);
   if (r.reperes) reperes.dessiner(scene.actes.length ? [] : poissons.filter(p => !p.cache), scene.reperes(), r, dt);

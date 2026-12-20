@@ -4,6 +4,7 @@
 import { DECORS, SURVOLS, COULEURS, TABLEAUX } from './decors.js';
 import { ACCENTS } from './reglages.js';
 import { panneau, suivant, touche, charger } from './panneau.js';
+import { AMBIANCES, TEINTES, ZONES } from './ambiance.js';
 import { etroit } from './scene.js';
 
 const CLE = 'hero-fond';
@@ -20,6 +21,8 @@ export const FOND = {
   vitesse: 1,        // vitesse de son mouvement
   souris: 0.5,       // force de l'effet de la souris
   forces: { mur: 0.35 },
+  // Autour des méduses (ambiance.js) : quelques pixels sur le noir, pour qu'il ne fasse pas vide.
+  ambiance: 'neige', teinteAmbiance: 'bleuvert', zone: 'partout', densite: 1, eclatPixels: 1,
 };
 const SCENES = [['meduses', 'Les méduses seules, sans poissons'], ['meduses-poissons', 'Les méduses, après les poissons'], ['fleur', 'La fleur, après les poissons'], ['fenetre', 'Une fenêtre s’ouvre dans le mur'], ['rien', 'Le fond seul']];
 const N = Object.fromEntries(DECORS.map(([cle], i) => [cle, i]));
@@ -215,10 +218,12 @@ export class Decor {
   monter(form, bouton) {
     if (!form) return;
     this.ui = panneau(form, bouton, this.r, CLE, {
-      listes: [['decor', 'Fond', DECORS], ['scene', 'Dessus', SCENES], ['survol', 'Au survol de la souris', SURVOLS], ['couleur', 'Couleur de la souris', COULEURS]],
+      listes: [['decor', 'Fond', DECORS], ['scene', 'Dessus', SCENES], ['ambiance', 'Autour des méduses', AMBIANCES], ['teinteAmbiance', 'Couleur des pixels', TEINTES], ['zone', 'Où', ZONES], ['survol', 'Au survol de la souris', SURVOLS], ['couleur', 'Couleur de la souris', COULEURS]],
       curseurs: [
         ['force', 'Lumière du fond', 0.2, 1.8, 0.05, v => '× ' + v.toFixed(2)],
         ['vitesse', 'Mouvement du fond', 0, 3, 0.1, v => v ? '× ' + v.toFixed(1) : 'immobile'],
+        ['densite', 'Nombre de pixels autour', 0.2, 2.5, 0.1, v => '× ' + v.toFixed(1)],
+        ['eclatPixels', 'Lumière de ces pixels', 0.3, 2, 0.05, v => '× ' + v.toFixed(2)],
         ['souris', 'Force de la souris', 0, 2, 0.1, v => v ? '× ' + v.toFixed(1) : 'aucune'],
       ],
     }, cle => {
@@ -238,6 +243,7 @@ export class Decor {
       if (k === 'd') this.choisirDecor(suivant(DECORS, this.r.decor));
       else if (k === 's') { this.r.survol = suivant(SURVOLS, this.r.survol); this.banc = []; this.vagues = []; this.grains = []; }
       else if (k === 'c') this.r.couleur = suivant(COULEURS, this.r.couleur);
+      else if (k === 'a') this.r.ambiance = suivant(AMBIANCES, this.r.ambiance);
       else if (k === 'f') this.rejouer();
       else if (k === 'h') { form.hidden = true; bouton.hidden = !bouton.hidden; return; }
       else return;
